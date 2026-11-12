@@ -8,8 +8,12 @@ using UnityEngine.Rendering;
 
 namespace NonebNi.Art.Toon
 {
+    /// <summary>
+    /// Carbon copy of
+    /// https://github.com/Unity-Technologies/com.unity.toonshader/blob/a04621d8ea682de3a0ae760c12e150d76430992d/com.unity.toonshader/Editor/UTS3GUI.cs
+    /// </summary>
     [UsedImplicitly]
-    internal partial class ToonShaderGUI : ShaderGUI
+    internal class NonebToonGUI : ShaderGUI
     {
         internal const string ShaderDefineShadinggrademap = "_SHADINGGRADEMAP";
         internal const string ShaderDefineAngelringOn = "_IS_ANGELRING_ON";

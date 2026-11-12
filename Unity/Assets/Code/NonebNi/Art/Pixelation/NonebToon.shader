@@ -1,4 +1,11 @@
-﻿Shader "NonebNi/Toon"
+﻿/*
+
+Carbon copy of https://github.com/Unity-Technologies/com.unity.toonshader/blob/a04621d8ea682de3a0ae760c12e150d76430992d/com.unity.toonshader/Runtime/Shaders/UnityToon.shader#L10
+Except I yanked the outline out
+
+*/
+
+Shader "NonebNi/Toon"
 {
     Properties
     {

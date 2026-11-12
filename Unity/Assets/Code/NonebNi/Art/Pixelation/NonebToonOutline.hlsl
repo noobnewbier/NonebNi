@@ -1,5 +1,11 @@
 #include "Packages/com.unity.toonshader/Runtime/Shaders/UTSLighting.hlsl"
 
+// https://gamedev.stackexchange.com/questions/68401/how-can-i-draw-outlines-around-3d-models
+// For typical isometric pixel art blocks,
+// shading is performed with a color ramp filter on a standard BRDF.
+// To get the edge highlight and shadow effects, the depth buffer is sampled for adjacent points, 
+// and the pixel is brightened or dimmed based on whether it is closer or further to the camera than its neighbors.
+
 uniform float4 _LightColor0; // this is not set in c# code ?
 
 struct VertexInput {
