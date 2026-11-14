@@ -562,5 +562,5 @@ Shader "NonebNi/Toon"
         //ToonCoreEnd
     }
 
-    CustomEditor "NonebNi.Art.Toon.ToonShaderGUI"
+    CustomEditor "NonebNi.Art.Toon.NonebToonGUI"
 }
