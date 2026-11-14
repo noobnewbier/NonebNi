@@ -213,6 +213,18 @@ Shader "NonebNi/Toon"
         //GI Intensity
         _GI_Intensity ("GI_Intensity", Range(0, 1)) = 0
         
+        //v.2.0.5
+        /*
+        Surprise, this has, absolutely, nothing to do with VR chat at all.
+        I have kept the property untouched in a probably futile attempt to maintain parity with the Unity UTS.
+        
+        From what I can tell, this is merely one of the many toggles that is used to limit light exposure, 
+        so things cannot get too bright.
+        
+        Holy mother of god Unity please sort yourself out. 
+        */
+        [Toggle(_)] _Is_Filter_LightColor ("VRChat : SceneLights HiCut_Filter", Float ) = 1
+        
         /*
          * Note: 
          * if want "fake constant lighting" reference Unity's toonshading metaverse light, 
@@ -275,6 +287,8 @@ Shader "NonebNi/Toon"
 #else
             #pragma multi_compile _ _FORWARD_PLUS
 #endif
+            // Surface Cache Global Illumination: InitializeBakedGI reads screen-space irradiance when this is on.
+            #pragma multi_compile_fragment _ _SCREEN_SPACE_IRRADIANCE
 
             #include_with_pragmas "Packages/com.unity.render-pipelines.core/ShaderLibrary/FoveatedRenderingKeywords.hlsl"
 
@@ -496,6 +510,7 @@ Shader "NonebNi/Toon"
             #include "Packages/com.unity.render-pipelines.universal/Shaders/DepthOnlyPass.hlsl"
             ENDHLSL
         }
+        // Used by lightmap baking and Surface Cache Global Illumination to read albedo and emission.
         // This pass is used when drawing to a _CameraNormalsTexture texture
         Pass
         {
