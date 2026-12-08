@@ -120,19 +120,31 @@ namespace NonebNi.Art.Pixelation
             // We are rendering the screen by one texel larger - the upscaling shader need to know this ratio so it can actually do the sampling correctly.
             var overRenderSize = pixelRenderFeature.GetRenderSizeForSmoothPixelCamera();
             var targetRes = pixelRenderFeature.GetTargetResolution();
-            var baseRes = pixelRenderFeature.GetBaseResolution();
 
+
+            //todo: doc this for the love of all things holy
             //Adapt quad size to screen size - actually need to do it as we resize the screen as well if even just for debugging?
-            var rtCameraTexture = new RenderTexture(overRenderSize.x, overRenderSize.y, 32, RenderTextureFormat.ARGB32)
+            var downsampleSize = pixelRenderFeature.GetDownsampleTargetSize();
+            var rtCameraTexture = new RenderTexture(downsampleSize.x, downsampleSize.y, 32, RenderTextureFormat.ARGB32)
             {
                 filterMode = FilterMode.Point //todo: update point mode.
             };
-            sceneCamera.targetTexture = rtCameraTexture;
-            SetTexture(rtCameraTexture);
 
             {
-                //todo: wat - change this noneb
+                // Update scene cam and rtQuad to use the same texture.
+                sceneCamera.targetTexture = rtCameraTexture;
+                rtQuad.material.mainTexture = rtCameraTexture;
 
+                // update quad and RT camera so the size is correct
+                var quadScaleUnitPerResolutionUnit = rtQuad.transform.lossyScale.y / targetRes.y; //still relies on setup...
+                var targetCameraHeightWs = targetRes.y * quadScaleUnitPerResolutionUnit;
+                var orthoSize = targetCameraHeightWs / 2f;
+                cameraForRenderTexture.orthographicSize = orthoSize;
+            }
+
+            {
+                // update scene cam ortho size so everything is consistent.
+                var baseRes = pixelRenderFeature.GetBaseResolution();
                 var ratioFromBaseToTargetRes = (double)targetRes.y / baseRes.y;
                 var pixelPerOrthoSizeForRTCam = (double)cameraForRenderTexture.orthographicSize / targetRes.y;
                 var sceneCamRequiredOrthoSizeForOverRender = pixelPerOrthoSizeForRTCam * overRenderSize.y;
@@ -140,8 +152,8 @@ namespace NonebNi.Art.Pixelation
                 sceneCamera.orthographicSize = (float)sceneCamRequiredOrthoSizeForOverRender;
             }
 
-            Shader.SetGlobalVector(OverRenderSize, new Vector4(overRenderSize.x, overRenderSize.y, 0, 0));
-            Shader.SetGlobalVector(TargetResolution, new Vector4(targetRes.x, targetRes.y, 0, 0));
+            Shader.SetGlobalVector(OverRenderSize, new (overRenderSize.x, overRenderSize.y, 0, 0));
+            Shader.SetGlobalVector(TargetResolution, new (targetRes.x, targetRes.y, 0, 0));
         }
 
         private void BeginCameraRendering(ScriptableRenderContext ctx, Camera renderCamera)
@@ -156,14 +168,10 @@ namespace NonebNi.Art.Pixelation
             var snapErrInPixels = ConvertWorldSpaceUnitToOverRenderPixels(snapErr);
 
             if (isCamSmoothing)
-            {
-                Shader.SetGlobalVector(PixelToMove, new Vector4((float)snapErrInPixels.x, (float)snapErrInPixels.y, 0, 0));
-            }
+                Shader.SetGlobalVector(PixelToMove, new ((float)snapErrInPixels.x, (float)snapErrInPixels.y, 0, 0));
             else
-            {
                 Shader.SetGlobalVector(PixelToMove, Vector4.zero);
-            }
-            
+
             SnapRequested?.Invoke();
         }
 
@@ -263,7 +271,8 @@ namespace NonebNi.Art.Pixelation
              * Instead of trying to cram everything into the now undersized quad.
              */
             var overRenderSize = pixelRenderFeature.GetRenderSizeForSmoothPixelCamera();
-            var pixelsInSceneCam = new double2(
+            var pixelsInSceneCam = new double2
+            (
                 math.lerp(0, overRenderSize.x, sceneCameraUV.x),
                 math.lerp(0, overRenderSize.y, sceneCameraUV.y)
             );

@@ -31,6 +31,7 @@ namespace NonebNi.Art.Pixelation
 
             var cameraData = frameData.Get<UniversalCameraData>();
 
+            //TODO: we can just - you know, render the whole thing in lower resolution first.
             // Low resolution scene color using Bilinear filtering to ensure Sharp Upscale works correctly. TODO: WHY? why bilinear filtering?
             var lowResDesc = new TextureDesc(_settings.RenderSize.x, _settings.RenderSize.y)
             {
