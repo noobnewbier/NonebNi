@@ -1,7 +1,7 @@
 ﻿/*
 
 Carbon copy of https://github.com/Unity-Technologies/com.unity.toonshader/blob/a04621d8ea682de3a0ae760c12e150d76430992d/com.unity.toonshader/Runtime/Shaders/UnityToon.shader#L10
-Except I yanked the outline out
+Except I yanked the outline out and replace with my own
 
 */
 
@@ -9,6 +9,21 @@ Shader "NonebNi/Toon"
 {
     Properties
     {
+        //todo: dafuq do we need this?
+                // Blending state
+        [HideInInspector] _SrcBlend("__src", Float) = 1.0
+        [HideInInspector] _DstBlend("__dst", Float) = 0.0
+        [HideInInspector] _AlphaSrcBlend("__alphaSrc", Float) = 1.0
+        [HideInInspector] _AlphaDstBlend("__alphaDst", Float) = 0.0
+        [HideInInspector][ToggleUI] _ZWrite("__zw", Float) = 1.0
+        [HideInInspector][ToggleUI] _TransparentZWrite("_TransparentZWrite", Float) = 0.0
+        [HideInInspector] _CullModeForward("__cullmodeForward", Float) = 2.0 // This mode is dedicated to Forward to correctly handle backface then front face rendering thin transparent
+        [HideInInspector] _TransparentCullMode("_TransparentCullMode", Int) = 2 // Back culling by default
+        [HideInInspector] _ZTestDepthEqualForOpaque("_ZTestDepthEqualForOpaque", Int) = 4 // Less equal
+        [HideInInspector] _ZTestModeDistortion("_ZTestModeDistortion", Int) = 8
+        [HideInInspector] _ZTestGBuffer("_ZTestGBuffer", Int) = 4
+        [Enum(UnityEngine.Rendering.CompareFunction)] _ZTestTransparent("Transparent ZTest", Int) = 4 // Less equal
+
         // Common Properties for Unity Toon Shader
         // This file contains all shared properties between UnityToon.shader and UnityToonTessellation.shader
         // with comments preserved from the original files
@@ -194,22 +209,19 @@ Shader "NonebNi/Toon"
 
         // Outline Properties TODO: redo this
         //Outline
-        [KeywordEnum(NML,POS)] _OUTLINE("OUTLINE MODE", Float) = 0
-        _Outline_Width ("Outline_Width", Float ) = 0
-        _Farthest_Distance ("Farthest_Distance", Float ) = 100
-        _Nearest_Distance ("Nearest_Distance", Float ) = 0.5
-        _Outline_Sampler ("Outline_Sampler", 2D) = "white" {}
+                [KeywordEnum(On, Off)] _OUTLINE("OUTLINE MODE", Float) = 0
         _Outline_Color ("Outline_Color", Color) = (0.5,0.5,0.5,1)
-        [Toggle(_)] _Is_BlendBaseColor ("Is_BlendBaseColor", Float ) = 0
-        [Toggle(_)] _Is_LightColor_Outline ("Is_LightColor_Outline", Float ) = 1
+        
+        //todo: might use all these but not now.,
+//        _Outline_Width ("Outline_Width", Float ) = 0
+//        [Toggle(_)] _Is_BlendBaseColor ("Is_BlendBaseColor", Float ) = 0
+        [Toggle(_)] _Is_LightColor_Outline ("Is_LightColor_Outline", Float ) = 1 // todo:?
+//        [Toggle(_)] _Is_BakedNormal ("Is_BakedNormal", Float ) = 0 //todo: use?
+//        _BakedNormal ("Baked Normal for Outline", 2D) = "white" {}
+        
         //v.2.0.4
-        [Toggle(_)] _Is_OutlineTex ("Is_OutlineTex", Float ) = 0
-        _OutlineTex ("OutlineTex", 2D) = "white" {}
         //Offset parameter
-        _Offset_Z ("Offset_Camera_Z", Float) = 0
         //v.2.0.4.3 Baked Normal Texture for Outline
-        [Toggle(_)] _Is_BakedNormal ("Is_BakedNormal", Float ) = 0
-        _BakedNormal ("Baked Normal for Outline", 2D) = "white" {}
         //GI Intensity
         _GI_Intensity ("GI_Intensity", Range(0, 1)) = 0
         
@@ -347,14 +359,14 @@ Shader "NonebNi/Toon"
         Pass
         {
 
-            //todo: this is where we need
+            //todo: this is where we need - preferrably moving to after depth pass?
             Name "Outline"
             Tags
             {
-                "LightMode" = "SRPDefaultUnlit"
+                "LightMode" = "Outline"
             }
-            Cull [_SRPDefaultUnlitColMode]
-            ColorMask [_SPRDefaultUnlitColorMask]
+            ZWrite[_ZWriteMode]
+            Cull[_CullMode]
             Blend SrcAlpha OneMinusSrcAlpha
             Stencil
             {
@@ -362,7 +374,6 @@ Shader "NonebNi/Toon"
                 Comp[_StencilComp]
                 Pass[_StencilOpPass]
                 Fail[_StencilOpFail]
-
             }
 
             HLSLPROGRAM
@@ -372,8 +383,7 @@ Shader "NonebNi/Toon"
 
 
             //V.2.0.4
-            #pragma multi_compile _IS_OUTLINE_CLIPPING_NO _IS_OUTLINE_CLIPPING_YES
-            #pragma multi_compile _OUTLINE_NML _OUTLINE_POS
+            #pragma multi_compile _IS_OUTLINE_CLIPPING_NO _IS_OUTLINE_CLIPPING_YES //todo: outline clipping?
             // Outline is implemented in UniversalToonOutline.hlsl.
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
@@ -394,43 +404,6 @@ Shader "NonebNi/Toon"
 #endif
             ENDHLSL
         }
-
-        Pass
-        {
-            Name "Universal2D"
-            Tags
-            {
-                "LightMode" = "Universal2D"
-            }
-
-            // -------------------------------------
-            // Render State Commands
-            Blend[_SrcBlend][_DstBlend]
-            ZWrite[_ZWrite]
-            Cull[_Cull]
-
-            HLSLPROGRAM
-            #pragma target 2.0
-
-            // -------------------------------------
-            // Shader Stages
-            #pragma vertex vert
-            #pragma fragment frag
-
-            // -------------------------------------
-            // Material Keywords
-            #pragma shader_feature_local_fragment _ALPHATEST_ON
-            #pragma shader_feature_local_fragment _ALPHAPREMULTIPLY_ON
-
-            #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DOTS.hlsl"
-
-            // -------------------------------------
-            // Includes
-            #include "Packages/com.unity.toonshader/Runtime/Shaders/URP/UniversalToonInput.hlsl"
-            #include "Packages/com.unity.toonshader/Runtime/Shaders/URP/UniversalBasic2D.hlsl"
-            ENDHLSL
-        }
-
 
         Pass
         {
@@ -521,7 +494,7 @@ Shader "NonebNi/Toon"
             }
 
             ZWrite On
-            Cull[_Cull]
+            Cull[_Cull] //todo: wat -> undefined in src as well...
 
             HLSLPROGRAM
             #pragma target 2.0

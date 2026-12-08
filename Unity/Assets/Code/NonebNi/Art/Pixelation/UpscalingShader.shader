@@ -32,6 +32,7 @@ Shader "NonebNi/SharpUpscale"
 
             float4 frag(Varyings input) : SV_Target
             {
+                //todo: wbn if we can use this.
                 float2 uv = float2(input.texcoord.x, input.texcoord.y);
                 
                 float2 boxSize = clamp(fwidth(uv) * _BlitTexture_TexelSize.zw, 1e-5, 1); // todo: immediate thought box size mismatch...?

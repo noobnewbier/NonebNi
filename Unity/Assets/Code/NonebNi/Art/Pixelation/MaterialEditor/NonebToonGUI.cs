@@ -1,10 +1,11 @@
-﻿
-using System;
+﻿using System;
+using System.Linq;
 using JetBrains.Annotations;
 using UnityEditor;
 using UnityEditor.Rendering.Toon;
 using UnityEngine;
 using UnityEngine.Rendering;
+using static NonebNi.Art.Toon.ToonConstants;
 
 namespace NonebNi.Art.Toon
 {
@@ -172,34 +173,27 @@ namespace NonebNi.Art.Toon
         public enum StencilOperation
         {
             //https://docs.unity3d.com/Manual/SL-Stencil.html
-            Keep, //    Keep the current contents of the buffer.
-            Zero, //    Write 0 into the buffer.
-            Replace, // Write the reference value into the buffer.
-            IncrSat, // Increment the current value in the buffer. If the value is 255 already, it stays at 255.
-            DecrSat, // Decrement the current value in the buffer. If the value is 0 already, it stays at 0.
-            Invert, //  Negate all the bits.
+            Keep,     //    Keep the current contents of the buffer.
+            Zero,     //    Write 0 into the buffer.
+            Replace,  // Write the reference value into the buffer.
+            IncrSat,  // Increment the current value in the buffer. If the value is 255 already, it stays at 255.
+            DecrSat,  // Decrement the current value in the buffer. If the value is 0 already, it stays at 0.
+            Invert,   //  Negate all the bits.
             IncrWrap, //    Increment the current value in the buffer. If the value is 255 already, it becomes 0.
             DecrWrap, //    Decrement the current value in the buffer. If the value is 0 already, it becomes 255.
         }
 
         public enum StencilCompFunction
         {
-            Disabled, //    Depth or stencil test is disabled.
-            Never, //   Never pass depth or stencil test.
-            Less, //   Pass depth or stencil test when new value is less than old one.
-            Equal, //  Pass depth or stencil test when values are equal.
-            LessEqual, // Pass depth or stencil test when new value is less or equal than old one.
-            Greater, // Pass depth or stencil test when new value is greater than old one.
-            NotEqual, //    Pass depth or stencil test when values are different.
+            Disabled,     //    Depth or stencil test is disabled.
+            Never,        //   Never pass depth or stencil test.
+            Less,         //   Pass depth or stencil test when new value is less than old one.
+            Equal,        //  Pass depth or stencil test when values are equal.
+            LessEqual,    // Pass depth or stencil test when new value is less or equal than old one.
+            Greater,      // Pass depth or stencil test when new value is greater than old one.
+            NotEqual,     //    Pass depth or stencil test when values are different.
             GreaterEqual, // Pass depth or stencil test when new value is greater or equal than old one.
-            Always, //  Always pass depth or stencil test.
-        }
-
-
-        public enum OutlineMode
-        {
-            NormalDirection,
-            PositionScaling
+            Always,       //  Always pass depth or stencil test.
         }
 
         public enum CullingMode
@@ -245,7 +239,6 @@ namespace NonebNi.Art.Toon
         internal int MRenderQueue = (int)RenderQueue.Geometry;
 
         // variables which just to be held.
-        internal OutlineMode MOutlineMode;
         internal CullingMode MCullingMode;
         internal EmissionMode MEmissionMode;
         internal bool MFirstTimeApply = true;
@@ -341,7 +334,6 @@ namespace NonebNi.Art.Toon
         protected MaterialProperty RotateEmissiveUV = null;
 
         protected MaterialProperty OutlineSampler;
-        protected MaterialProperty OffsetZ = null;
         protected MaterialProperty outlineTex;
         protected MaterialProperty bakedNormal;
 
@@ -374,21 +366,21 @@ namespace NonebNi.Art.Toon
             stencilValue = FindProperty(ShaderPropStencilNo, props);
 
             stencilMode = FindProperty(ShaderPropStencilMode, props);
-            mainTex = FindProperty(ToonConstants.ShaderPropMainTEX, props);
-            baseColor = FindProperty(ToonConstants.ShaderPropBaseColor, props);
-            firstShadeMap = FindProperty(ToonConstants.ShaderProp1StShadeMap, props);
-            firstShadeColor = FindProperty(ToonConstants.ShaderProp1StShadeColor, props);
-            secondShadeMap = FindProperty(ToonConstants.ShaderProp2NdShadeMap, props);
-            secondShadeColor = FindProperty(ToonConstants.ShaderProp2NdShadeColor, props);
-            normalMap = FindProperty(ToonConstants.ShaderPropNormalMap, props);
-            bumpScale = FindProperty(ToonConstants.ShaderPropBumpScale, props);
+            mainTex = FindProperty(ShaderPropMainTEX, props);
+            baseColor = FindProperty(ShaderPropBaseColor, props);
+            firstShadeMap = FindProperty(ShaderProp1StShadeMap, props);
+            firstShadeColor = FindProperty(ShaderProp1StShadeColor, props);
+            secondShadeMap = FindProperty(ShaderProp2NdShadeMap, props);
+            secondShadeColor = FindProperty(ShaderProp2NdShadeColor, props);
+            normalMap = FindProperty(ShaderPropNormalMap, props);
+            bumpScale = FindProperty(ShaderPropBumpScale, props);
             Set1StShadePosition = FindProperty(ShaderPropSet1StShadePosition, props, false);
             Set2NdShadePosition = FindProperty(ShaderPropSet2NdShadePosition, props, false);
             shadingGradeMap = FindProperty(ShaderPropShadingGradeMap, props, false);
 
 
-            HighColorTex = FindProperty(ToonConstants.ShaderPropToon3DHighColorTEX, props);
-            highColor = FindProperty(ToonConstants.ShaderPropToon3DHighColor, props);
+            HighColorTex = FindProperty(ShaderPropToon3DHighColorTEX, props);
+            highColor = FindProperty(ShaderPropToon3DHighColor, props);
 
             SetHighColorMask = FindProperty(ShaderPropSetHighColorMask, props);
             TweakHighColorMaskLevel = FindProperty("_Tweak_HighColorMaskLevel", props);
@@ -412,9 +404,8 @@ namespace NonebNi.Art.Toon
             EmissiveColor = FindProperty("_Emissive_Color", props);
 
 
-            OutlineSampler = FindProperty(ToonConstants.ShaderPropToon3DOutlineSampler, props, false);
-            outlineTex = FindProperty(ToonConstants.ShaderPropOutlineTEX, props, false);
-            bakedNormal = FindProperty(ToonConstants.ShaderPropToon3DBakedNormal, props, false);
+            OutlineSampler = FindProperty(ShaderPropToon3DOutlineSampler, props, false);
+            outlineTex = FindProperty(ShaderPropOutlineTEX, props, false);
         }
 //----------------------------------------------------------------------------------------------------------------------
 
@@ -444,8 +435,11 @@ namespace NonebNi.Art.Toon
 
             internal RangeProperty(string label, string tooltip, string propName, float defaultValue, float min, float max)
             {
-                MGuiContent = new GUIContent(label,
-                    tooltip + " The range is from " + min + " to " + max + ". " + "The default value is " + defaultValue + ".");
+                MGuiContent = new GUIContent
+                (
+                    label,
+                    tooltip + " The range is from " + min + " to " + max + ". " + "The default value is " + defaultValue + "."
+                );
                 MPropertyName = propName;
                 MMin = min;
                 MMax = max;
@@ -486,29 +480,47 @@ namespace NonebNi.Art.Toon
         //Specify only those that use the m_MaterialEditor method as their UI. For specifying textures and colors on a single line.
         private static class Styles
         {
-            public static readonly GUIContent shaderFoldout = EditorGUIUtility.TrTextContent("Shader Settings",
-                "Shader Settings provides basic settings that are not specific to  cel-shading but are needed for general CG.");
+            public static readonly GUIContent shaderFoldout = EditorGUIUtility.TrTextContent
+            (
+                "Shader Settings",
+                "Shader Settings provides basic settings that are not specific to  cel-shading but are needed for general CG."
+            );
 
-            public static readonly GUIContent basicColorFoldout = EditorGUIUtility.TrTextContent("Three Color and Control Map Settings",
-                "Three Color Map and Control Map Settings provide very basic settings for cel-shading in Unity Toon Shader.");
+            public static readonly GUIContent basicColorFoldout = EditorGUIUtility.TrTextContent
+            (
+                "Three Color and Control Map Settings",
+                "Three Color Map and Control Map Settings provide very basic settings for cel-shading in Unity Toon Shader."
+            );
 
             public static readonly GUIContent shadingStepAndFeatherFoldout =
                 EditorGUIUtility.TrTextContent("Shading Step and Feather Settings", "Basic 3 color step and feather settings.");
 
-            public static readonly GUIContent normalMapFoldout = EditorGUIUtility.TrTextContent("Normal Map Settings",
-                "Normal Map settings. Normal Map itself and its effectiveness to some areas.");
+            public static readonly GUIContent normalMapFoldout = EditorGUIUtility.TrTextContent
+            (
+                "Normal Map Settings",
+                "Normal Map settings. Normal Map itself and its effectiveness to some areas."
+            );
 
             public static readonly GUIContent highlightFoldout =
                 EditorGUIUtility.TrTextContent("Highlight Settings", "Highlight  settings. Such as power, show or hide, light shape and so on.");
 
-            public static readonly GUIContent rimLightFoldout = EditorGUIUtility.TrTextContent("Rim Light Settings",
-                "Rim Light Settings. Such as color, direction, inverted rim light and so on.");
+            public static readonly GUIContent rimLightFoldout = EditorGUIUtility.TrTextContent
+            (
+                "Rim Light Settings",
+                "Rim Light Settings. Such as color, direction, inverted rim light and so on."
+            );
 
-            public static readonly GUIContent matCapFoldout = EditorGUIUtility.TrTextContent("Material Capture (MatCap) Settings",
-                "MatCap settings. Sphere maps for metallic or unusual expressions.");
+            public static readonly GUIContent matCapFoldout = EditorGUIUtility.TrTextContent
+            (
+                "Material Capture (MatCap) Settings",
+                "MatCap settings. Sphere maps for metallic or unusual expressions."
+            );
 
-            public static readonly GUIContent angelRingFoldout = EditorGUIUtility.TrTextContent("Angel Ring Projection Settings",
-                "Angel ring projection settings. A kind of specular specialized for hairs.");
+            public static readonly GUIContent angelRingFoldout = EditorGUIUtility.TrTextContent
+            (
+                "Angel Ring Projection Settings",
+                "Angel ring projection settings. A kind of specular specialized for hairs."
+            );
 
             public static readonly GUIContent emissionFoldout =
                 EditorGUIUtility.TrTextContent("Emission Settings", "Emission settings. Textures, animations and so on.");
@@ -533,13 +545,19 @@ namespace NonebNi.Art.Toon
 
             public static readonly GUIContent highColorMaskText = new ("Highlight Mask", "A grayscale texture which utilises its brightness to control intensity.");
 
-            public static readonly GUIContent rimLightMaskText = new ("Rim Light Mask",
-                "Rim Light Mask : Texture(linear). The white part of the texture is displayed as Rim Light, and the black part is masked and not displayed.");
+            public static readonly GUIContent rimLightMaskText = new
+            (
+                "Rim Light Mask",
+                "Rim Light Mask : Texture(linear). The white part of the texture is displayed as Rim Light, and the black part is masked and not displayed."
+            );
 
             public static readonly GUIContent matCapSamplerText = new ("MatCap Map", "MatCap Color : Texture(sRGB) × Color(RGB) Default:White");
 
-            public static readonly GUIContent matCapMaskText = new ("MatCap Mask",
-                "The MatCap mask is positioned with respect to the UV coordinates of the mesh onto which the MatCap is projected, and the pixels on black areas are hidden.");
+            public static readonly GUIContent matCapMaskText = new
+            (
+                "MatCap Mask",
+                "The MatCap mask is positioned with respect to the UV coordinates of the mesh onto which the MatCap is projected, and the pixels on black areas are hidden."
+            );
 
             public static readonly GUIContent angelRingText = new ("Angel Ring", "Angel Ring : Texture(sRGB) × Color(RGB) Default:Black.");
 
@@ -547,19 +565,31 @@ namespace NonebNi.Art.Toon
 
             public static readonly GUIContent shadingGradeMapText = new ("Shading Grade Map", "Specify shadow-prone areas in UV coordinates. Shading Grade Map : Texture(linear)");
 
-            public static readonly GUIContent firstPositionMapText = new ("1st Shading Position Map",
-                "Specify the position of fixed shadows that falls in 1st shade color areas in UV coordinates. 1st Position Map : Texture(linear)");
+            public static readonly GUIContent firstPositionMapText = new
+            (
+                "1st Shading Position Map",
+                "Specify the position of fixed shadows that falls in 1st shade color areas in UV coordinates. 1st Position Map : Texture(linear)"
+            );
 
-            public static readonly GUIContent secondPositionMapText = new ("2nd Shading Position Map",
-                "Specify the position of fixed shadows that falls in 2nd shade color areas in UV coordinates. 2nd Position Map : Texture(linear)");
+            public static readonly GUIContent secondPositionMapText = new
+            (
+                "2nd Shading Position Map",
+                "Specify the position of fixed shadows that falls in 2nd shade color areas in UV coordinates. 2nd Position Map : Texture(linear)"
+            );
 
-            public static readonly GUIContent outlineSamplerText = new ("Outline Width Map",
-                "Outline Width Map as Grayscale Texture : Texture(linear). In the case of white, the Outline Width is displayed as it is. In black, the width is 0.");
+            public static readonly GUIContent outlineSamplerText = new
+            (
+                "Outline Width Map",
+                "Outline Width Map as Grayscale Texture : Texture(linear). In the case of white, the Outline Width is displayed as it is. In black, the width is 0."
+            );
 
             public static readonly GUIContent outlineTexText = new ("Outline Color Map", "Outline texture : Texture(sRGB) Default:White");
 
-            public static readonly GUIContent bakedNormalOutlineText = new ("Baked Normal Map for Outline",
-                "Unpacked Normal Map : Texture(linear) .Note that this is not a standard NORMAL MAP.");
+            public static readonly GUIContent bakedNormalOutlineText = new
+            (
+                "Baked Normal Map for Outline",
+                "Unpacked Normal Map : Texture(linear) .Note that this is not a standard NORMAL MAP."
+            );
 
             public static readonly GUIContent clippingMaskText = new ("Clipping Mask", "A grayscale texture which utilises its brightness to control transparency.");
 
@@ -571,8 +601,11 @@ namespace NonebNi.Art.Toon
 
             public static readonly GUIContent transparentModeText = new ("Transparency", "Enable different modes that allow the simulation of a variety of transparent objects. ");
 
-            public static readonly GUIContent stencilVauleText = new ("Stencil Value",
-                "Stencil value that is submitted to the stencil buffer for controlling the per-pixel drawing.");
+            public static readonly GUIContent stencilVauleText = new
+            (
+                "Stencil Value",
+                "Stencil value that is submitted to the stencil buffer for controlling the per-pixel drawing."
+            );
 
             public static readonly GUIContent workflowModeText = new ("Mode", "The UTS mode that controls what settings are exposed in the shader.");
 
@@ -590,15 +623,21 @@ namespace NonebNi.Art.Toon
             public static readonly GUIContent renderQueueText = new ("Render Queue", "Rendering order in the scene.");
             public static readonly GUIContent invertClippingMaskText = new ("Invert Clipping Mask", "Invert clipping mask results.");
 
-            public static readonly GUIContent baseMapAlphaAsClippingMask = new ("Use Base Map Alpha as Clipping Mask",
-                "Use Base Map Alpha as Clipping Mask instead of Clipping mask texture.");
+            public static readonly GUIContent baseMapAlphaAsClippingMask = new
+            (
+                "Use Base Map Alpha as Clipping Mask",
+                "Use Base Map Alpha as Clipping Mask instead of Clipping mask texture."
+            );
 
             public static readonly GUIContent applyTo1StShademapText = new ("Apply to 1st shading map", "Apply Base map to the 1st shading map.");
 
             public static readonly GUIContent applyTo2NdShademapText = new ("Apply to 2nd shading map", "Apply Base map or the 1st shading map to the 2st shading map.");
 
-            public static readonly GUIContent threeBasicColorToNormalmapText = new ("Three Basic Colors",
-                "Normal map effectiveness to Three Basic color areas, lit, the 1st shading and the 2nd.");
+            public static readonly GUIContent threeBasicColorToNormalmapText = new
+            (
+                "Three Basic Colors",
+                "Normal map effectiveness to Three Basic color areas, lit, the 1st shading and the 2nd."
+            );
 
             public static readonly GUIContent highLightToNormalmapText = new ("Highlight", "Normal map effectiveness to high lit areas.");
             public static readonly GUIContent rimlightToNormalmapText = new ("Rim Light", "Normal map effectiveness to rim lit areas.");
@@ -623,13 +662,19 @@ namespace NonebNi.Art.Toon
 
             public static readonly GUIContent lightColorEffectivinessToMatCapText = new ("MatCap", "Light color effect in MatCap areas.");
 
-            public static readonly GUIContent lightColorEffectivenessToAngelRingText = new ("Angel Ring",
-                "Light color effect in angel ring area. Angel Ring is only available in With Additional Control Maps mode.");
+            public static readonly GUIContent lightColorEffectivenessToAngelRingText = new
+            (
+                "Angel Ring",
+                "Light color effect in angel ring area. Angel Ring is only available in With Additional Control Maps mode."
+            );
 
             public static readonly GUIContent lightColorEffectivinessToOutlineText = new ("Outline", "Light color effect in outlines.");
 
-            public static readonly GUIContent rimlightText = new ("Rim Light",
-                "A light that hits the 3D model from behind and emphasizes the contours of the model from the front.");
+            public static readonly GUIContent rimlightText = new
+            (
+                "Rim Light",
+                "A light that hits the 3D model from behind and emphasizes the contours of the model from the front."
+            );
 
             public static readonly GUIContent rimlightFeatherText = new ("Rim Light Feather Off", "Disable Rim light feather.");
 
@@ -643,24 +688,39 @@ namespace NonebNi.Art.Toon
 
             public static readonly GUIContent matCapText = new ("MatCap", "Enable/Disable MatCap (Material Capture)");
 
-            public static readonly GUIContent matCapNormalmapSpecularaMask = new ("Normal Map Specular Mask for MatCap",
-                "If Enabled, gives a normal map specifically for MatCap.If you are using MatCap as speculum lighting, you can use this to mask it.");
+            public static readonly GUIContent matCapNormalmapSpecularaMask = new
+            (
+                "Normal Map Specular Mask for MatCap",
+                "If Enabled, gives a normal map specifically for MatCap.If you are using MatCap as speculum lighting, you can use this to mask it."
+            );
 
             public static readonly GUIContent matCapOnShadow = new ("MatCap Blending on Shadows", "Enables the blending rate of the MatCap range in shadows.");
 
             public static readonly GUIContent invertMatCapMaskText = new ("Invert MatCap Mask", "When enabled, MatCap Mask Texture is inverted.");
 
-            public static readonly GUIContent angelRingProjectionText = new ("Angel Ring Projection",
-                "Enable the Angel Ring effect for UTS, which is used to express shine or luster in hair.");
+            public static readonly GUIContent angelRingProjectionText = new
+            (
+                "Angel Ring Projection",
+                "Enable the Angel Ring effect for UTS, which is used to express shine or luster in hair."
+            );
 
-            public static readonly GUIContent angelRingAlphaAdClippingMaskText = new ("Alpha Channel as Clipping Mask",
-                "Texture alpha channel is used for clipping mask. If disabled, alpha does not affect at all.");
+            public static readonly GUIContent angelRingAlphaAdClippingMaskText = new
+            (
+                "Alpha Channel as Clipping Mask",
+                "Texture alpha channel is used for clipping mask. If disabled, alpha does not affect at all."
+            );
 
-            public static readonly GUIContent pingpongMoveText = new ("Ping-pong moves for base",
-                "When enabled, you can set PingPong (back and forth) in the direction of the animation.");
+            public static readonly GUIContent pingpongMoveText = new
+            (
+                "Ping-pong moves for base",
+                "When enabled, you can set PingPong (back and forth) in the direction of the animation."
+            );
 
-            public static readonly GUIContent colorShitWithTimeText = new ("Color Shifting with Time",
-                "The color that is multiplied by the Emissive texture is changed by linear interpolation (Lerp) toward the Destination Color.");
+            public static readonly GUIContent colorShitWithTimeText = new
+            (
+                "Color Shifting with Time",
+                "The color that is multiplied by the Emissive texture is changed by linear interpolation (Lerp) toward the Destination Color."
+            );
 
             public static readonly GUIContent colorShiftWithViewAngle = new ("Color Shifting with View Angle", "Emissive color shifts in accordance with view angle.");
 
@@ -668,8 +728,11 @@ namespace NonebNi.Art.Toon
 
             public static readonly GUIContent outlineColorMapText = new ("Outline Color Map", "Apply a texture as outline color map.");
 
-            public static readonly GUIContent bakedNormalForOutlineText = new ("Baked Normal Map",
-                "Normal maps with vertex normals previously baked in from other models can be loaded as an addition when setting up normal inversion outlines.");
+            public static readonly GUIContent bakedNormalForOutlineText = new
+            (
+                "Baked Normal Map",
+                "Normal maps with vertex normals previously baked in from other models can be loaded as an addition when setting up normal inversion outlines."
+            );
 
             public static readonly GUIContent emissiveScrollAnimationModeText = new ("Animation Mode", "Controls the animated scrolling of the emissive texture.");
 
@@ -680,233 +743,514 @@ namespace NonebNi.Art.Toon
             public static readonly GUIContent limitLightIntensityText = new ("Limit Light Intensity", "Limit the brightness of the light to 1 to avoid white-out.");
 
             // Range properties
-            public static readonly RangeProperty tweakTransParencyText = new (
-                label: "Transparency Level", tooltip: "Adjusts the transparency by considering the grayscale level of the clipping mask as an alpha value.",
-                propName: "_Tweak_transparency", defaultValue: 0.0f, min: -1.0f, max: 1.0f);
+            public static readonly RangeProperty tweakTransParencyText = new
+            (
+                label: "Transparency Level",
+                tooltip: "Adjusts the transparency by considering the grayscale level of the clipping mask as an alpha value.",
+                propName: "_Tweak_transparency",
+                defaultValue: 0.0f,
+                min: -1.0f,
+                max: 1.0f
+            );
 
-            public static readonly RangeProperty clippingLevelText = new (
-                label: "Clipping Level", tooltip: "Specifies the strength of the clipping mask.",
-                propName: "_Clipping_Level", defaultValue: 0.0f, min: 0.0f, max: 1.0f);
+            public static readonly RangeProperty clippingLevelText = new
+            (
+                label: "Clipping Level",
+                tooltip: "Specifies the strength of the clipping mask.",
+                propName: "_Clipping_Level",
+                defaultValue: 0.0f,
+                min: 0.0f,
+                max: 1.0f
+            );
 
-            public static readonly RangeProperty scrollEmissiveUText = new (
+            public static readonly RangeProperty scrollEmissiveUText = new
+            (
                 label: "Scroll U/X direction",
                 tooltip:
                 "Specifies how much the Emissive texture should scroll in the u-direction (x-axis direction) when updating the animation. The scrolling animation is ultimately determined by Base Speed (Time) x Scroll U Direction x Scroll V Direction.",
-                propName: "_Scroll_EmissiveU", defaultValue: 0.0f, min: -1.0f, max: 1.0f);
+                propName: "_Scroll_EmissiveU",
+                defaultValue: 0.0f,
+                min: -1.0f,
+                max: 1.0f
+            );
 
-            public static readonly RangeProperty scrollEmissiveVText = new (
+            public static readonly RangeProperty scrollEmissiveVText = new
+            (
                 label: "Scroll V/Y direction",
                 tooltip:
                 "Specifies how much the Emissive texture should scroll in the u-direction (y-axis direction) when updating the animation. The scrolling animation is ultimately determined by Base Speed (Time) x Scroll U Direction x Scroll V Direction.",
-                propName: "_Scroll_EmissiveV", defaultValue: 0.0f, min: -1.0f, max: 1.0f);
+                propName: "_Scroll_EmissiveV",
+                defaultValue: 0.0f,
+                min: -1.0f,
+                max: 1.0f
+            );
 
-            public static readonly RangeProperty tweakHighColorOnShadowText = new (
-                label: "Blending Level", tooltip: "Adjusts the intensity of highlight applied to shadow areas.",
-                propName: "_TweakHighColorOnShadow", defaultValue: 0.0f, min: 0, max: 1);
+            public static readonly RangeProperty tweakHighColorOnShadowText = new
+            (
+                label: "Blending Level",
+                tooltip: "Adjusts the intensity of highlight applied to shadow areas.",
+                propName: "_TweakHighColorOnShadow",
+                defaultValue: 0.0f,
+                min: 0,
+                max: 1
+            );
 
-            public static readonly RangeProperty tweakMatCapOnShadowText = new (
-                label: "Blending Level", tooltip: "Adjusts the intensity of MatCap applied to shadow areas.",
-                propName: "_TweakMatCapOnShadow", defaultValue: 0.0f, min: 0, max: 1);
+            public static readonly RangeProperty tweakMatCapOnShadowText = new
+            (
+                label: "Blending Level",
+                tooltip: "Adjusts the intensity of MatCap applied to shadow areas.",
+                propName: "_TweakMatCapOnShadow",
+                defaultValue: 0.0f,
+                min: 0,
+                max: 1
+            );
 
-            public static readonly RangeProperty tweakSystemShadowLevelText = new (
-                label: "System Shadow Level", tooltip: "Define the appearance of self-shadows and other received shadows that blend with the toon shader.",
-                propName: "_Tweak_SystemShadowsLevel", defaultValue: 0.0f, min: -0.5f, max: 0.5f);
+            public static readonly RangeProperty tweakSystemShadowLevelText = new
+            (
+                label: "System Shadow Level",
+                tooltip: "Define the appearance of self-shadows and other received shadows that blend with the toon shader.",
+                propName: "_Tweak_SystemShadowsLevel",
+                defaultValue: 0.0f,
+                min: -0.5f,
+                max: 0.5f
+            );
 
-            public static readonly RangeProperty shaderPropBaseColorText = new (
-                label: "Base Color Step", tooltip: "Sets the boundary between the Base Color and the Shade Colors.",
-                propName: ToonConstants.ShaderPropToon3DBaseColorStep, defaultValue: 0.5f, min: 0, max: 1);
+            public static readonly RangeProperty shaderPropBaseColorText = new
+            (
+                label: "Base Color Step",
+                tooltip: "Sets the boundary between the Base Color and the Shade Colors.",
+                propName: ShaderPropToon3DBaseColorStep,
+                defaultValue: 0.5f,
+                min: 0,
+                max: 1
+            );
 
-            public static readonly RangeProperty shaderPropBaseFeatherText = new (
-                label: "Base Shading Feather", tooltip: "Feathers the boundary between the Base Color and the Shade Colors..",
-                propName: ToonConstants.ShaderPropToon3DBaseShadeFeather, defaultValue: 0.0001f, min: 0.0001f, max: 1);
+            public static readonly RangeProperty shaderPropBaseFeatherText = new
+            (
+                label: "Base Shading Feather",
+                tooltip: "Feathers the boundary between the Base Color and the Shade Colors..",
+                propName: ShaderPropToon3DBaseShadeFeather,
+                defaultValue: 0.0001f,
+                min: 0.0001f,
+                max: 1
+            );
 
-            public static readonly RangeProperty shaderPropShadeColorStepText = new (
-                label: "Shading Color Step", tooltip: "Sets the boundary between the 1st and 2nd Shade Colors. Set this to 0 if no 2nd Shade Color is used.",
-                propName: ShaderPropShadeColorStep, defaultValue: 0, min: 0, max: 1);
+            public static readonly RangeProperty shaderPropShadeColorStepText = new
+            (
+                label: "Shading Color Step",
+                tooltip: "Sets the boundary between the 1st and 2nd Shade Colors. Set this to 0 if no 2nd Shade Color is used.",
+                propName: ShaderPropShadeColorStep,
+                defaultValue: 0,
+                min: 0,
+                max: 1
+            );
 
-            public static readonly RangeProperty shaderProp1St2NdShadesFeatherText = new (
-                label: "1st/2nd Shading Feather", tooltip: "Feathers the boundary between the 1st and 2nd Shade Colors.",
-                propName: ShaderProp1St2NdShadesFeather, defaultValue: 0.0001f, min: 0.0001f, max: 1);
+            public static readonly RangeProperty shaderProp1St2NdShadesFeatherText = new
+            (
+                label: "1st/2nd Shading Feather",
+                tooltip: "Feathers the boundary between the 1st and 2nd Shade Colors.",
+                propName: ShaderProp1St2NdShadesFeather,
+                defaultValue: 0.0001f,
+                min: 0.0001f,
+                max: 1
+            );
 
-            public static readonly RangeProperty shaderProp1StShadeColorStepText = new (
-                label: "1st Shade Color Step", tooltip: "Sets the step between the Base color and 1st Shade Color, the same as the BaseColor_Step property..",
-                propName: ToonConstants.ShaderPropToon3D1StShadeColorStep, defaultValue: 0.5f, min: 0, max: 1);
+            public static readonly RangeProperty shaderProp1StShadeColorStepText = new
+            (
+                label: "1st Shade Color Step",
+                tooltip: "Sets the step between the Base color and 1st Shade Color, the same as the BaseColor_Step property..",
+                propName: ShaderPropToon3D1StShadeColorStep,
+                defaultValue: 0.5f,
+                min: 0,
+                max: 1
+            );
 
-            public static readonly RangeProperty shaderProp1StShadeColorFeatherText = new (
+            public static readonly RangeProperty shaderProp1StShadeColorFeatherText = new
+            (
                 label: "1st Shade Color Feather",
                 tooltip: "Feathers the boundary between the Base Color and the 1st Shade Color, the same as the Base/Shade_Feather property.",
-                propName: ToonConstants.ShaderPropToon3D1StShadeColorFeather, defaultValue: 0.0001f, min: 0.0001f, max: 1);
+                propName: ShaderPropToon3D1StShadeColorFeather,
+                defaultValue: 0.0001f,
+                min: 0.0001f,
+                max: 1
+            );
 
-            public static readonly RangeProperty shaderProp2NdShadeColorStepText = new (
-                label: "2nd Shade Color Step", tooltip: "Sets the step between the 1st and 2nd Shade Colors, the same as the ShadeColor_Step property.",
-                propName: ShaderProp2NdShadeColorStep, defaultValue: 0, min: 0, max: 1);
+            public static readonly RangeProperty shaderProp2NdShadeColorStepText = new
+            (
+                label: "2nd Shade Color Step",
+                tooltip: "Sets the step between the 1st and 2nd Shade Colors, the same as the ShadeColor_Step property.",
+                propName: ShaderProp2NdShadeColorStep,
+                defaultValue: 0,
+                min: 0,
+                max: 1
+            );
 
-            public static readonly RangeProperty shaderProp2NdShadeColorFeatherText = new (
+            public static readonly RangeProperty shaderProp2NdShadeColorFeatherText = new
+            (
                 label: "2nd Shade Color Feather",
                 tooltip: "Feathers the boundary between the 1st and 2nd Shade Colors, the same as the 1st/2nd_Shades_Feather properties.",
-                propName: ShaderProp2NdShadeColorFeather, defaultValue: 0.0001f, min: 0.0001f, max: 1);
+                propName: ShaderProp2NdShadeColorFeather,
+                defaultValue: 0.0001f,
+                min: 0.0001f,
+                max: 1
+            );
 
-            public static readonly RangeProperty shaderPropStepOffsetText = new (
-                label: "Step Offset", tooltip: "Fine tunes light steps (boundaries) added in the ForwardAdd pass, such as real-time point lights.",
-                propName: "_StepOffset", defaultValue: 0, min: -0.5f, max: 0.5f);
+            public static readonly RangeProperty shaderPropStepOffsetText = new
+            (
+                label: "Step Offset",
+                tooltip: "Fine tunes light steps (boundaries) added in the ForwardAdd pass, such as real-time point lights.",
+                propName: "_StepOffset",
+                defaultValue: 0,
+                min: -0.5f,
+                max: 0.5f
+            );
 
-            public static readonly RangeProperty shaderPropHilightPowerText = new (
-                label: "Highlight Power", tooltip: "Highlight power factor, pow(x,5) is used inside the shader.",
-                propName: "_HighColor_Power", defaultValue: 0, min: 0, max: 1);
+            public static readonly RangeProperty shaderPropHilightPowerText = new
+            (
+                label: "Highlight Power",
+                tooltip: "Highlight power factor, pow(x,5) is used inside the shader.",
+                propName: "_HighColor_Power",
+                defaultValue: 0,
+                min: 0,
+                max: 1
+            );
 
-            public static readonly RangeProperty hilightMaskLevelText = new (
-                label: "Highlight Mask Level", tooltip: "Highlight mask texture blending level to highlights.",
-                propName: "_Tweak_HighColorMaskLevel", defaultValue: 0, min: -1, max: 1);
+            public static readonly RangeProperty hilightMaskLevelText = new
+            (
+                label: "Highlight Mask Level",
+                tooltip: "Highlight mask texture blending level to highlights.",
+                propName: "_Tweak_HighColorMaskLevel",
+                defaultValue: 0,
+                min: -1,
+                max: 1
+            );
 
-            public static readonly RangeProperty shadingGradeMapLevelText = new (
-                label: "ShadingGradeMap Level", tooltip: "Level-corrects the grayscale values in the Shading Grade Map.",
-                propName: "_Tweak_ShadingGradeMapLevel", defaultValue: 0, min: -0.5f, max: 0.5f);
+            public static readonly RangeProperty shadingGradeMapLevelText = new
+            (
+                label: "ShadingGradeMap Level",
+                tooltip: "Level-corrects the grayscale values in the Shading Grade Map.",
+                propName: "_Tweak_ShadingGradeMapLevel",
+                defaultValue: 0,
+                min: -0.5f,
+                max: 0.5f
+            );
 
-            public static readonly RangeProperty blureLevelSgmText = new (
+            public static readonly RangeProperty blureLevelSgmText = new
+            (
                 label: "ShadingGradeMap Blur Level",
                 tooltip:
                 "The Mip Map feature is used to blur the Shading Grade Map; to enable Mip Map, turn on Advanced > Generate Mip Maps in the Texture Import Settings. The default is 0 (no blur).",
-                propName: "_BlurLevelSGM", defaultValue: 0, min: 0, max: 10);
+                propName: "_BlurLevelSGM",
+                defaultValue: 0,
+                min: 0,
+                max: 10
+            );
 
-            public static readonly RangeProperty rimLightMaskLevelText = new (
+            public static readonly RangeProperty rimLightMaskLevelText = new
+            (
                 label: "Rim Light Mask Level",
                 tooltip:
                 "-1 gives 0% for the Rim Light effect, 0 gives 100% for the Rim Light and Mask effect, 1 gives 100% for the Rim Light and 0% for the Mask effect.",
-                propName: "_Tweak_RimLightMaskLevel", defaultValue: 0, min: -1, max: 1);
+                propName: "_Tweak_RimLightMaskLevel",
+                defaultValue: 0,
+                min: -1,
+                max: 1
+            );
 
-            public static readonly RangeProperty lightDirectionMaskLevelText = new (
-                label: "Light Direction Rim Light Level", tooltip: "Specifies intensity of Rim Light in the light source direction,",
-                propName: "_Tweak_LightDirection_MaskLevel", defaultValue: 0, min: 0f, max: 0.5f);
+            public static readonly RangeProperty lightDirectionMaskLevelText = new
+            (
+                label: "Light Direction Rim Light Level",
+                tooltip: "Specifies intensity of Rim Light in the light source direction,",
+                propName: "_Tweak_LightDirection_MaskLevel",
+                defaultValue: 0,
+                min: 0f,
+                max: 0.5f
+            );
 
-            public static readonly RangeProperty tweakMatCapUVText = new (
-                label: "Scale MatCap UV", tooltip: "Scaling UV of MatCap Map.",
-                propName: "_Tweak_MatCapUV", defaultValue: 0, min: -0.5f, max: 0.5f);
+            public static readonly RangeProperty tweakMatCapUVText = new
+            (
+                label: "Scale MatCap UV",
+                tooltip: "Scaling UV of MatCap Map.",
+                propName: "_Tweak_MatCapUV",
+                defaultValue: 0,
+                min: -0.5f,
+                max: 0.5f
+            );
 
-            public static readonly RangeProperty rotateMatCapUVText = new (
-                label: "Rotate MatCap UV", tooltip: "Rotating UV of MatCap Map.",
-                propName: "_Rotate_MatCapUV", defaultValue: 0, min: -1, max: 1);
+            public static readonly RangeProperty rotateMatCapUVText = new
+            (
+                label: "Rotate MatCap UV",
+                tooltip: "Rotating UV of MatCap Map.",
+                propName: "_Rotate_MatCapUV",
+                defaultValue: 0,
+                min: -1,
+                max: 1
+            );
 
-            public static readonly RangeProperty matcapBlurLevelText = new (
+            public static readonly RangeProperty matcapBlurLevelText = new
+            (
                 label: "MatCap Blur Level",
                 tooltip:
                 "Blur MatCap Map using the Mip Map feature; to enable Mip Map, turn on Advanced > Generate Mip Maps in the Texture Import Settings. Default is 0 (no blur).",
-                propName: "_BlurLevelMatcap", defaultValue: 0, min: 0, max: 10);
+                propName: "_BlurLevelMatcap",
+                defaultValue: 0,
+                min: 0,
+                max: 10
+            );
 
-            public static readonly RangeProperty arOffsetUText = new (
-                label: "Offset U", tooltip: "Adjusts the Angel Ring's shape in the horizontal direction.",
-                propName: "_AR_OffsetU", defaultValue: 0, min: 0, max: 0.5f);
+            public static readonly RangeProperty arOffsetUText = new
+            (
+                label: "Offset U",
+                tooltip: "Adjusts the Angel Ring's shape in the horizontal direction.",
+                propName: "_AR_OffsetU",
+                defaultValue: 0,
+                min: 0,
+                max: 0.5f
+            );
 
-            public static readonly RangeProperty arOffsetVText = new (
-                label: "Offset V", tooltip: "Adjusts the Angel Ring's shape in the vertical direction.",
-                propName: "_AR_OffsetV", defaultValue: 0, min: 0, max: 1);
+            public static readonly RangeProperty arOffsetVText = new
+            (
+                label: "Offset V",
+                tooltip: "Adjusts the Angel Ring's shape in the vertical direction.",
+                propName: "_AR_OffsetV",
+                defaultValue: 0,
+                min: 0,
+                max: 1
+            );
 
-            public static readonly RangeProperty rimLightPowerText = new (
-                label: "Rim Light Level", tooltip: "Specifies Rim Light Intensity.",
-                propName: "_RimLight_Power", defaultValue: 0.1f, min: 0, max: 1);
+            public static readonly RangeProperty rimLightPowerText = new
+            (
+                label: "Rim Light Level",
+                tooltip: "Specifies Rim Light Intensity.",
+                propName: "_RimLight_Power",
+                defaultValue: 0.1f,
+                min: 0,
+                max: 1
+            );
 
-            public static readonly RangeProperty invertedRimLightPowerText = new (
-                label: "Inverted Rim Light Level", tooltip: "Specifies Inverted/Antipodean Rim Light Level.",
-                propName: "_Ap_RimLight_Power", defaultValue: 0.1f, min: 0, max: 1);
+            public static readonly RangeProperty invertedRimLightPowerText = new
+            (
+                label: "Inverted Rim Light Level",
+                tooltip: "Specifies Inverted/Antipodean Rim Light Level.",
+                propName: "_Ap_RimLight_Power",
+                defaultValue: 0.1f,
+                min: 0,
+                max: 1
+            );
 
-            public static readonly RangeProperty giIntensityText = new (
-                label: "Light Probe Intensity", tooltip: "The light probe color is added to the material color according to the GI Intensity value.",
-                propName: ShaderPropGIIntensity, defaultValue: 0.0f, min: 0, max: 1);
+            public static readonly RangeProperty giIntensityText = new
+            (
+                label: "Light Probe Intensity",
+                tooltip: "The light probe color is added to the material color according to the GI Intensity value.",
+                propName: ShaderPropGIIntensity,
+                defaultValue: 0.0f,
+                min: 0,
+                max: 1
+            );
 
-            public static readonly RangeProperty tweakMatCapMaskLevelText = new (
+            public static readonly RangeProperty tweakMatCapMaskLevelText = new
+            (
                 label: "MatCap Mask Level",
                 "Adjusts the level of the MatCap Mask. When the value is 1, MatCap is displayed 100% irrespective of whether or not there is a mask. When the value is -1, MatCap will not be displayed at all and MatCap will be the same as in the off state.",
-                propName: "_Tweak_MatcapMaskLevel", defaultValue: 0.0f, min: -1, max: 1);
+                propName: "_Tweak_MatcapMaskLevel",
+                defaultValue: 0.0f,
+                min: -1,
+                max: 1
+            );
 
-            public static readonly RangeProperty rotateNormalMapForMatCapUVText = new (
-                label: "Rotate Normal Map UV", "Rotates the MatCap normal map UV based on its center.",
-                propName: "_Rotate_NormalMapForMatCapUV", defaultValue: 0.0f, min: -1, max: 1);
+            public static readonly RangeProperty rotateNormalMapForMatCapUVText = new
+            (
+                label: "Rotate Normal Map UV",
+                "Rotates the MatCap normal map UV based on its center.",
+                propName: "_Rotate_NormalMapForMatCapUV",
+                defaultValue: 0.0f,
+                min: -1,
+                max: 1
+            );
 
-            public static readonly RangeProperty rimLightInsideMaskText = new (
-                label: "Adjust Rim Light Area", "Increasing this value narrows the area of influence of Rim Light.",
-                propName: "_RimLight_InsideMask", defaultValue: 0.0001f, min: 0.0001f, max: 1);
+            public static readonly RangeProperty rimLightInsideMaskText = new
+            (
+                label: "Adjust Rim Light Area",
+                "Increasing this value narrows the area of influence of Rim Light.",
+                propName: "_RimLight_InsideMask",
+                defaultValue: 0.0001f,
+                min: 0.0001f,
+                max: 1
+            );
 
             // Float properties
-            public static readonly FloatProperty baseSpeedText = new (label: "Base Speed (Time)",
+            public static readonly FloatProperty baseSpeedText = new
+            (
+                label: "Base Speed (Time)",
                 tooltip:
                 "Specifies the base update speed of scroll animation. If the value is 1, it will be updated in 1 second. Specifying a value of 2 results in twice the speed of a value of 1, so it will be updated in 0.5 seconds.",
-                propName: "_Base_Speed", defaultValue: 0);
+                propName: "_Base_Speed",
+                defaultValue: 0
+            );
 
-            public static readonly FloatProperty outlineWidthText = new (label: "Outline Width",
-                tooltip: "Specifies the width of the outline. This value relies on the scale when the model was imported to Unity.",
-                propName: ToonConstants.ShaderPropToon3DOutlineWidth, defaultValue: 0);
-
-            public static readonly FloatProperty farthestDistanceText = new (label: "Farthest Distance to vanish",
-                tooltip:
-                "Specify the furthest distance, where the outline width changes with the distance between the camera and the object. The outline will be zero at this distance.",
-                propName: ToonConstants.ShaderPropToon3DFarthestDistance, defaultValue: 100);
-
-            public static readonly FloatProperty nearestDistanceText = new (label: "Nearest Distance to draw with Outline Width",
-                tooltip:
-                "Specify the closest distance, where the outline width changes with the distance between the camera and the object. At this distance, the outline will be the maximum width set by Outline_Width.",
-                propName: ToonConstants.ShaderPropToon3DNearestDistance, defaultValue: 0.5f);
-
-            public static readonly FloatProperty rotateEmissiveUVText = new (label: "Rotate around UV center",
+            public static readonly FloatProperty rotateEmissiveUVText = new
+            (
+                label: "Rotate around UV center",
                 tooltip:
                 "When Base Speed=1, the Emissive texture will rotate clockwise by 1. When combined with scrolling, rotation will occur after scrolling.",
-                propName: "_Rotate_EmissiveUV", defaultValue: 0);
+                propName: "_Rotate_EmissiveUV",
+                defaultValue: 0
+            );
 
-            public static readonly FloatProperty offsetZText = new (label: "Offset Outline with Camera Z-axis",
-                tooltip: "Offsets the outline in the depth (Z) direction of the camera.",
-                propName: ToonConstants.ShaderPropToon3DOffsetZ, defaultValue: 0);
-
-            public static readonly FloatProperty colorShiftSpeedText = new (label: "Color Shifting Speed (Time)",
+            public static readonly FloatProperty colorShiftSpeedText = new
+            (
+                label: "Color Shifting Speed (Time)",
                 tooltip: "Sets the reference speed for color shift. When the value is 1, one cycle should take around 6 seconds.",
-                propName: "_ColorShift_Speed", defaultValue: 0);
+                propName: "_ColorShift_Speed",
+                defaultValue: 0
+            );
 
             // Color prperties
-            public static readonly ColorProperty viewShiftText = new (label: "Shifting Target Color",
+            public static readonly ColorProperty viewShiftText = new
+            (
+                label: "Shifting Target Color",
                 tooltip: "Target color above, must be specified in HDR.",
-                propName: "_ViewShift", isHDR: true);
+                propName: "_ViewShift",
+                isHDR: true
+            );
 
-            public static readonly ColorProperty colorShiftText = new (label: "Destination Color",
+            public static readonly ColorProperty colorShiftText = new
+            (
+                label: "Destination Color",
                 tooltip: "Destination color above, must be specified in HDR.",
-                propName: "_ColorShift", isHDR: true);
+                propName: "_ColorShift",
+                isHDR: true
+            );
 
-            public static readonly ColorProperty rimLightColorText = new (label: "Rim Light Color",
+            public static readonly ColorProperty rimLightColorText = new
+            (
+                label: "Rim Light Color",
                 tooltip: "Specifies the color of rim light.",
-                propName: "_RimLightColor", isHDR: false);
+                propName: "_RimLightColor",
+                isHDR: false
+            );
 
-            public static readonly ColorProperty apRimLightColorText = new (label: "Inverted Rim Light Color",
+            public static readonly ColorProperty apRimLightColorText = new
+            (
+                label: "Inverted Rim Light Color",
                 tooltip: "Specifies the color of inverted/antipodean rim light.",
-                propName: "_Ap_RimLightColor", isHDR: false);
+                propName: "_Ap_RimLightColor",
+                isHDR: false
+            );
 
-            public static readonly ColorProperty outlineColorText = new (label: "Outline Color",
+            public static readonly ColorProperty outlineColorText = new
+            (
+                label: "Outline Color",
                 tooltip: "Specifies the color of outline.",
-                propName: ToonConstants.ShaderPropToon3DOutlineColor, isHDR: false);
+                propName: ShaderPropToon3DOutlineColor,
+                isHDR: false
+            );
         }
 //----------------------------------------------------------------------------------------------------------------------
 
         private void OnOpenGUI(Material material, MaterialEditor materialEditor, MaterialProperty[] props)
         {
-            _mMaterialScopeList.RegisterHeaderScope(Styles.shaderFoldout, Expandable.Shader, DrawShaderOptions, (uint)UtsMode.ThreeColorToon,
-                (uint)UtsTransparentMode.Off, isTessellation: 0);
-            _mMaterialScopeList.RegisterHeaderScope(Styles.basicColorFoldout, Expandable.Basic, GUI_BasicThreeColors, (uint)UtsMode.ThreeColorToon,
-                (uint)UtsTransparentMode.Off, isTessellation: 0);
-            _mMaterialScopeList.RegisterHeaderScope(Styles.shadingStepAndFeatherFoldout, Expandable.ShadingStepAndFeather, GUI_StepAndFeather,
-                (uint)UtsMode.ThreeColorToon, (uint)UtsTransparentMode.Off, isTessellation: 0);
-            _mMaterialScopeList.RegisterHeaderScope(Styles.normalMapFoldout, Expandable.NormalMap, GUI_NormalmapSettings, (uint)UtsMode.ThreeColorToon,
-                (uint)UtsTransparentMode.Off, isTessellation: 0);
-            _mMaterialScopeList.RegisterHeaderScope(Styles.highlightFoldout, Expandable.Highlight, GUI_HighlightSettings, (uint)UtsMode.ThreeColorToon,
-                (uint)UtsTransparentMode.Off, isTessellation: 0);
-            _mMaterialScopeList.RegisterHeaderScope(Styles.rimLightFoldout, Expandable.Rimlight, GUI_RimLight, (uint)UtsMode.ThreeColorToon,
-                (uint)UtsTransparentMode.Off, isTessellation: 0);
-            _mMaterialScopeList.RegisterHeaderScope(Styles.matCapFoldout, Expandable.MatCap, GUI_MatCap, (uint)UtsMode.ThreeColorToon,
-                (uint)UtsTransparentMode.Off, isTessellation: 0);
-            _mMaterialScopeList.RegisterHeaderScope(Styles.angelRingFoldout, Expandable.AngelRing, GUI_AngelRing, (uint)UtsMode.ShadingGradeMap,
-                (uint)UtsTransparentMode.Off, isTessellation: 0);
-            _mMaterialScopeList.RegisterHeaderScope(Styles.emissionFoldout, Expandable.Emission, GUI_Emissive, (uint)UtsMode.ThreeColorToon,
-                (uint)UtsTransparentMode.Off, isTessellation: 0);
-            _mMaterialScopeList.RegisterHeaderScope(Styles.outlineFoldout, Expandable.Outline, GUI_Outline, (uint)UtsMode.ThreeColorToon,
-                (uint)UtsTransparentMode.On, isTessellation: 0);
+            _mMaterialScopeList.RegisterHeaderScope
+            (
+                Styles.shaderFoldout,
+                Expandable.Shader,
+                DrawShaderOptions,
+                (uint)UtsMode.ThreeColorToon,
+                (uint)UtsTransparentMode.Off,
+                isTessellation: 0
+            );
+            _mMaterialScopeList.RegisterHeaderScope
+            (
+                Styles.basicColorFoldout,
+                Expandable.Basic,
+                GUI_BasicThreeColors,
+                (uint)UtsMode.ThreeColorToon,
+                (uint)UtsTransparentMode.Off,
+                isTessellation: 0
+            );
+            _mMaterialScopeList.RegisterHeaderScope
+            (
+                Styles.shadingStepAndFeatherFoldout,
+                Expandable.ShadingStepAndFeather,
+                GUI_StepAndFeather,
+                (uint)UtsMode.ThreeColorToon,
+                (uint)UtsTransparentMode.Off,
+                isTessellation: 0
+            );
+            _mMaterialScopeList.RegisterHeaderScope
+            (
+                Styles.normalMapFoldout,
+                Expandable.NormalMap,
+                GUI_NormalmapSettings,
+                (uint)UtsMode.ThreeColorToon,
+                (uint)UtsTransparentMode.Off,
+                isTessellation: 0
+            );
+            _mMaterialScopeList.RegisterHeaderScope
+            (
+                Styles.highlightFoldout,
+                Expandable.Highlight,
+                GUI_HighlightSettings,
+                (uint)UtsMode.ThreeColorToon,
+                (uint)UtsTransparentMode.Off,
+                isTessellation: 0
+            );
+            _mMaterialScopeList.RegisterHeaderScope
+            (
+                Styles.rimLightFoldout,
+                Expandable.Rimlight,
+                GUI_RimLight,
+                (uint)UtsMode.ThreeColorToon,
+                (uint)UtsTransparentMode.Off,
+                isTessellation: 0
+            );
+            _mMaterialScopeList.RegisterHeaderScope
+            (
+                Styles.matCapFoldout,
+                Expandable.MatCap,
+                GUI_MatCap,
+                (uint)UtsMode.ThreeColorToon,
+                (uint)UtsTransparentMode.Off,
+                isTessellation: 0
+            );
+            _mMaterialScopeList.RegisterHeaderScope
+            (
+                Styles.angelRingFoldout,
+                Expandable.AngelRing,
+                GUI_AngelRing,
+                (uint)UtsMode.ShadingGradeMap,
+                (uint)UtsTransparentMode.Off,
+                isTessellation: 0
+            );
+            _mMaterialScopeList.RegisterHeaderScope
+            (
+                Styles.emissionFoldout,
+                Expandable.Emission,
+                GUI_Emissive,
+                (uint)UtsMode.ThreeColorToon,
+                (uint)UtsTransparentMode.Off,
+                isTessellation: 0
+            );
+            _mMaterialScopeList.RegisterHeaderScope
+            (
+                Styles.outlineFoldout,
+                Expandable.Outline,
+                (mat) => GUI_Outline(mat, materialEditor),
+                (uint)UtsMode.ThreeColorToon,
+                (uint)UtsTransparentMode.On,
+                isTessellation: 0
+            );
 
             // originally these were in simple UI
-            _mMaterialScopeList.RegisterHeaderScope(Styles.lightEffectivenessFoldout, Expandable.SceneLight, GUI_LightColorEffectiveness,
-                (uint)UtsMode.ThreeColorToon, (uint)UtsTransparentMode.Off, isTessellation: 0);
+            _mMaterialScopeList.RegisterHeaderScope
+            (
+                Styles.lightEffectivenessFoldout,
+                Expandable.SceneLight,
+                GUI_LightColorEffectiveness,
+                (uint)UtsMode.ThreeColorToon,
+                (uint)UtsTransparentMode.Off,
+                isTessellation: 0
+            );
         }
 
         private void Uts3DrawHeaders(MaterialEditor materialEditor, Material material)
@@ -929,12 +1273,14 @@ namespace NonebNi.Art.Toon
                     continue;
                 }
 
-                using (var header = new UTS3MaterialHeaderScope(
+                using (var header = new UTS3MaterialHeaderScope
+                       (
                            item.headerTitle,
                            item.expandable,
                            materialEditor,
                            defaultExpandedState: _mMaterialScopeList.m_DefaultExpandedState,
-                           documentationURL: item.url))
+                           documentationURL: item.url
+                       ))
                     // never called from the system??
                 {
                     if (!header.expanded)
@@ -1113,7 +1459,14 @@ namespace NonebNi.Art.Toon
             if (EditorGUI.EndChangeCheck())
             {
                 MMaterialEditor.RegisterPropertyChangeUndo(guiContent.text);
-                MaterialSetInt(material, prop, ret ? 1 : 0);
+                MaterialSetInt
+                (
+                    material,
+                    prop,
+                    ret ?
+                        1 :
+                        0
+                );
             }
 
             return ret;
@@ -1125,7 +1478,9 @@ namespace NonebNi.Art.Toon
         {
             EditorGUILayout.BeginHorizontal();
 
-            MAutoRenderQueue = GUI_Toggle(material, Styles.autoRenderQueueText, ShaderPropAutoRenderQueue, MAutoRenderQueue == 1) ? 1 : 0;
+            MAutoRenderQueue = GUI_Toggle(material, Styles.autoRenderQueueText, ShaderPropAutoRenderQueue, MAutoRenderQueue == 1) ?
+                1 :
+                0;
 
             EditorGUILayout.EndHorizontal();
             EditorGUI.indentLevel++;
@@ -1237,8 +1592,13 @@ namespace NonebNi.Art.Toon
         private void GUI_SetTransparencySetting(Material material)
         {
             GUI_RangeProperty(material, Styles.tweakTransParencyText);
-            GUI_Toggle(material, Styles.baseMapAlphaAsClippingMask, ShaderPropIsBaseMapAlphaAsClippingMask,
-                MaterialGetInt(material, ShaderPropIsBaseMapAlphaAsClippingMask) != 0);
+            GUI_Toggle
+            (
+                material,
+                Styles.baseMapAlphaAsClippingMask,
+                ShaderPropIsBaseMapAlphaAsClippingMask,
+                MaterialGetInt(material, ShaderPropIsBaseMapAlphaAsClippingMask) != 0
+            );
         }
 
 
@@ -1248,13 +1608,18 @@ namespace NonebNi.Art.Toon
             //v.2.0.7 Synchronize _Color to _BaseColor. [TODO-sin: 2025-11-28] Verify this
             if (material.HasProperty("_Color"))
             {
-                material.SetColor("_Color", material.GetColor(ToonConstants.ShaderPropBaseColor));
+                material.SetColor("_Color", material.GetColor(ShaderPropBaseColor));
             }
             //
 
             EditorGUI.indentLevel += 2;
-            var applyTo1St = GUI_Toggle(material, Styles.applyTo1StShademapText, ToonConstants.ShaderPropUseBaseAs1St,
-                MaterialGetInt(material, ToonConstants.ShaderPropUseBaseAs1St) != 0);
+            var applyTo1St = GUI_Toggle
+            (
+                material,
+                Styles.applyTo1StShademapText,
+                ShaderPropUseBaseAs1St,
+                MaterialGetInt(material, ShaderPropUseBaseAs1St) != 0
+            );
             EditorGUI.indentLevel -= 2;
 
 
@@ -1271,9 +1636,13 @@ namespace NonebNi.Art.Toon
             //            EditorGUI.EndDisabledGroup();
 
             EditorGUI.indentLevel += 2;
-            bool applyTo2Nd = GUI_Toggle(material, Styles.applyTo2NdShademapText,
-                ToonConstants.ShaderPropUse1StAs2Nd,
-                MaterialGetInt(material, ToonConstants.ShaderPropUse1StAs2Nd) != 0);
+            bool applyTo2Nd = GUI_Toggle
+            (
+                material,
+                Styles.applyTo2NdShademapText,
+                ShaderPropUse1StAs2Nd,
+                MaterialGetInt(material, ShaderPropUse1StAs2Nd) != 0
+            );
             EditorGUI.indentLevel -= 2;
 
 
@@ -1339,8 +1708,13 @@ namespace NonebNi.Art.Toon
 
         private void GUI_SystemShadows(Material material)
         {
-            bool isEnabled = GUI_Toggle(material, Styles.receiveShadowText, ShaderPropSetSystemShadowsToBase,
-                MaterialGetInt(material, ShaderPropSetSystemShadowsToBase) != 0);
+            bool isEnabled = GUI_Toggle
+            (
+                material,
+                Styles.receiveShadowText,
+                ShaderPropSetSystemShadowsToBase,
+                MaterialGetInt(material, ShaderPropSetSystemShadowsToBase) != 0
+            );
 
             //           if (material.GetFloat(ShaderPropSetSystemShadowsToBase) == 1)
             EditorGUI.BeginDisabledGroup(!isEnabled);
@@ -1371,8 +1745,8 @@ namespace NonebNi.Art.Toon
 
                     //Sharing variables with ShadingGradeMap method.
 
-                    material.SetFloat(ToonConstants.ShaderPropToon3D1StShadeColorStep, material.GetFloat(ToonConstants.ShaderPropToon3DBaseColorStep));
-                    material.SetFloat(ToonConstants.ShaderPropToon3D1StShadeColorFeather, material.GetFloat(ToonConstants.ShaderPropToon3DBaseShadeFeather));
+                    material.SetFloat(ShaderPropToon3D1StShadeColorStep, material.GetFloat(ShaderPropToon3DBaseColorStep));
+                    material.SetFloat(ShaderPropToon3D1StShadeColorFeather, material.GetFloat(ShaderPropToon3DBaseShadeFeather));
                     material.SetFloat(ShaderProp2NdShadeColorStep, material.GetFloat(ShaderPropShadeColorStep));
                     material.SetFloat(ShaderProp2NdShadeColorFeather, material.GetFloat(ShaderProp1St2NdShadesFeather));
                 }
@@ -1387,8 +1761,8 @@ namespace NonebNi.Art.Toon
                     GUI_RangeProperty(material, Styles.shaderProp2NdShadeColorFeatherText);
 
                     //Share variables with DoubleWithFeather method.
-                    material.SetFloat(ToonConstants.ShaderPropToon3DBaseColorStep, material.GetFloat(ToonConstants.ShaderPropToon3D1StShadeColorStep));
-                    material.SetFloat(ToonConstants.ShaderPropToon3DBaseShadeFeather, material.GetFloat(ToonConstants.ShaderPropToon3D1StShadeColorFeather));
+                    material.SetFloat(ShaderPropToon3DBaseColorStep, material.GetFloat(ShaderPropToon3D1StShadeColorStep));
+                    material.SetFloat(ShaderPropToon3DBaseShadeFeather, material.GetFloat(ShaderPropToon3D1StShadeColorFeather));
                     material.SetFloat(ShaderPropShadeColorStep, material.GetFloat(ShaderProp2NdShadeColorStep));
                     material.SetFloat(ShaderProp1St2NdShadesFeather, material.GetFloat(ShaderProp2NdShadeColorFeather));
                 }
@@ -1406,8 +1780,13 @@ namespace NonebNi.Art.Toon
         {
             EditorGUI.indentLevel++;
             GUI_RangeProperty(material, Styles.shaderPropStepOffsetText);
-            GUI_Toggle(material, Styles.filterPointLightText, ShaderPropIsFilterHiCutPointLightColor,
-                MaterialGetInt(material, ShaderPropIsFilterHiCutPointLightColor) != 0);
+            GUI_Toggle
+            (
+                material,
+                Styles.filterPointLightText,
+                ShaderPropIsFilterHiCutPointLightColor,
+                MaterialGetInt(material, ShaderPropIsFilterHiCutPointLightColor) != 0
+            );
 
             EditorGUI.indentLevel--;
             EditorGUILayout.Space();
@@ -1421,12 +1800,27 @@ namespace NonebNi.Art.Toon
             EditorGUILayout.LabelField("Normal Map Effectiveness", EditorStyles.boldLabel);
             EditorGUI.indentLevel++;
 
-            GUI_Toggle(material, Styles.threeBasicColorToNormalmapText, ShaderPropIsNormalMapToBase,
-                MaterialGetInt(material, ShaderPropIsNormalMapToBase) != 0);
-            GUI_Toggle(material, Styles.highLightToNormalmapText, ShaderPropNormalMapToHighColor,
-                MaterialGetInt(material, ShaderPropNormalMapToHighColor) != 0);
-            GUI_Toggle(material, Styles.rimlightToNormalmapText, ShaderPropIsNormalMapToRimLight,
-                MaterialGetInt(material, ShaderPropIsNormalMapToRimLight) != 0);
+            GUI_Toggle
+            (
+                material,
+                Styles.threeBasicColorToNormalmapText,
+                ShaderPropIsNormalMapToBase,
+                MaterialGetInt(material, ShaderPropIsNormalMapToBase) != 0
+            );
+            GUI_Toggle
+            (
+                material,
+                Styles.highLightToNormalmapText,
+                ShaderPropNormalMapToHighColor,
+                MaterialGetInt(material, ShaderPropNormalMapToHighColor) != 0
+            );
+            GUI_Toggle
+            (
+                material,
+                Styles.rimlightToNormalmapText,
+                ShaderPropIsNormalMapToRimLight,
+                MaterialGetInt(material, ShaderPropIsNormalMapToRimLight) != 0
+            );
 
             EditorGUI.indentLevel--;
             EditorGUILayout.Space();
@@ -1484,8 +1878,13 @@ namespace NonebNi.Art.Toon
                 EditorGUI.EndDisabledGroup();
 
 
-                var ret = GUI_Toggle(material, Styles.highlightOnShadowText, ShaderPropIsUseTweakHighColorOnShadow,
-                    MaterialGetInt(material, ShaderPropIsUseTweakHighColorOnShadow) != 0);
+                var ret = GUI_Toggle
+                (
+                    material,
+                    Styles.highlightOnShadowText,
+                    ShaderPropIsUseTweakHighColorOnShadow,
+                    MaterialGetInt(material, ShaderPropIsUseTweakHighColorOnShadow) != 0
+                );
                 EditorGUI.BeginDisabledGroup(!ret);
                 {
                     EditorGUI.indentLevel++;
@@ -1530,8 +1929,13 @@ namespace NonebNi.Art.Toon
                 EditorGUILayout.BeginHorizontal();
 
                 //GUILayout.Space(60);
-                var direcitonMaskEnabled = GUI_Toggle(material, Styles.rimlightDirectionMaskText, ShaderPropLightDirectionMaskOn,
-                    MaterialGetInt(material, ShaderPropLightDirectionMaskOn) != 0);
+                var direcitonMaskEnabled = GUI_Toggle
+                (
+                    material,
+                    Styles.rimlightDirectionMaskText,
+                    ShaderPropLightDirectionMaskOn,
+                    MaterialGetInt(material, ShaderPropLightDirectionMaskOn) != 0
+                );
                 EditorGUILayout.EndHorizontal();
 
                 EditorGUI.BeginDisabledGroup(!direcitonMaskEnabled);
@@ -1540,8 +1944,13 @@ namespace NonebNi.Art.Toon
                     GUI_RangeProperty(material, Styles.lightDirectionMaskLevelText);
 
                     EditorGUILayout.BeginHorizontal();
-                    var antipodeanRimLight = GUI_Toggle(material, Styles.invertedRimlightText, ShaderPropAddAntipodeanRimLight,
-                        MaterialGetInt(material, ShaderPropAddAntipodeanRimLight) != 0);
+                    var antipodeanRimLight = GUI_Toggle
+                    (
+                        material,
+                        Styles.invertedRimlightText,
+                        ShaderPropAddAntipodeanRimLight,
+                        MaterialGetInt(material, ShaderPropAddAntipodeanRimLight) != 0
+                    );
                     EditorGUILayout.EndHorizontal();
 
                     EditorGUI.BeginDisabledGroup(!antipodeanRimLight);
@@ -1551,8 +1960,13 @@ namespace NonebNi.Art.Toon
                         GUI_RangeProperty(material, Styles.invertedRimLightPowerText);
 
                         EditorGUILayout.BeginHorizontal();
-                        GUI_Toggle(material, Styles.invertedRimlightFeatherText, ShaderPropApRimLightFeatherOff,
-                            MaterialGetInt(material, ShaderPropApRimLightFeatherOff) != 0);
+                        GUI_Toggle
+                        (
+                            material,
+                            Styles.invertedRimlightFeatherText,
+                            ShaderPropApRimLightFeatherOff,
+                            MaterialGetInt(material, ShaderPropApRimLightFeatherOff) != 0
+                        );
 
 
                         EditorGUILayout.EndHorizontal();
@@ -1603,13 +2017,23 @@ namespace NonebNi.Art.Toon
                 GUI_RangeProperty(material, Styles.rotateMatCapUVText);
 
                 EditorGUILayout.BeginHorizontal();
-                GUI_Toggle(material, Styles.camearRollingStabilizerText, ShaderPropCameraRollingStabilizer,
-                    MaterialGetInt(material, ShaderPropCameraRollingStabilizer) != 0);
+                GUI_Toggle
+                (
+                    material,
+                    Styles.camearRollingStabilizerText,
+                    ShaderPropCameraRollingStabilizer,
+                    MaterialGetInt(material, ShaderPropCameraRollingStabilizer) != 0
+                );
                 EditorGUILayout.EndHorizontal();
 
                 EditorGUILayout.BeginHorizontal();
-                var isNormalMapForMatCap = GUI_Toggle(material, Styles.matCapNormalmapSpecularaMask, ShaderPropIsNormalMapForMatCap,
-                    MaterialGetInt(material, ShaderPropIsNormalMapForMatCap) != 0);
+                var isNormalMapForMatCap = GUI_Toggle
+                (
+                    material,
+                    Styles.matCapNormalmapSpecularaMask,
+                    ShaderPropIsNormalMapForMatCap,
+                    MaterialGetInt(material, ShaderPropIsNormalMapForMatCap) != 0
+                );
 
                 //GUILayout.Space(60);
 
@@ -1625,8 +2049,13 @@ namespace NonebNi.Art.Toon
                 EditorGUI.EndDisabledGroup();
 
                 EditorGUILayout.BeginHorizontal();
-                var tweakMatCapOnShadows = GUI_Toggle(material, Styles.matCapOnShadow, ShaderPropIsUseTweakMatCapOnShadow,
-                    MaterialGetInt(material, ShaderPropIsUseTweakMatCapOnShadow) != 0);
+                var tweakMatCapOnShadows = GUI_Toggle
+                (
+                    material,
+                    Styles.matCapOnShadow,
+                    ShaderPropIsUseTweakMatCapOnShadow,
+                    MaterialGetInt(material, ShaderPropIsUseTweakMatCapOnShadow) != 0
+                );
 
                 EditorGUILayout.EndHorizontal();
                 EditorGUI.BeginDisabledGroup(!tweakMatCapOnShadows);
@@ -1661,8 +2090,13 @@ namespace NonebNi.Art.Toon
 
         private void GUI_AngelRing(Material material)
         {
-            var angelRingEnabled = GUI_Toggle(material, Styles.angelRingProjectionText, ShaderPropAngelRing,
-                MaterialGetInt(material, ShaderPropAngelRing) != 0);
+            var angelRingEnabled = GUI_Toggle
+            (
+                material,
+                Styles.angelRingProjectionText,
+                ShaderPropAngelRing,
+                MaterialGetInt(material, ShaderPropAngelRing) != 0
+            );
             EditorGUI.BeginDisabledGroup(!angelRingEnabled);
             {
                 MMaterialEditor.TexturePropertySingleLine(Styles.angelRingText, AngelRingSampler, AngelRingColor);
@@ -1671,8 +2105,13 @@ namespace NonebNi.Art.Toon
                 GUI_RangeProperty(material, Styles.arOffsetUText);
                 GUI_RangeProperty(material, Styles.arOffsetVText);
 
-                GUI_Toggle(material, Styles.angelRingAlphaAdClippingMaskText, ShaderPropARSamplerAlphaOn,
-                    MaterialGetInt(material, ShaderPropARSamplerAlphaOn) != 0);
+                GUI_Toggle
+                (
+                    material,
+                    Styles.angelRingAlphaAdClippingMaskText,
+                    ShaderPropARSamplerAlphaOn,
+                    MaterialGetInt(material, ShaderPropARSamplerAlphaOn) != 0
+                );
 
                 EditorGUI.indentLevel--;
             }
@@ -1962,8 +2401,13 @@ namespace NonebNi.Art.Toon
                     EditorGUILayout.Space();
 
                     //GUILayout.Space(60);
-                    var isColorShiftEnabled = GUI_Toggle(material, Styles.colorShitWithTimeText, ShaderPropIsColorShift,
-                        MaterialGetInt(material, ShaderPropIsColorShift) != 0);
+                    var isColorShiftEnabled = GUI_Toggle
+                    (
+                        material,
+                        Styles.colorShitWithTimeText,
+                        ShaderPropIsColorShift,
+                        MaterialGetInt(material, ShaderPropIsColorShift) != 0
+                    );
 
 
                     EditorGUI.indentLevel++;
@@ -1978,8 +2422,13 @@ namespace NonebNi.Art.Toon
 
                     EditorGUILayout.Space();
 
-                    var isViewShiftEnabled = GUI_Toggle(material, Styles.colorShiftWithViewAngle, ShaderPropIsViewShift,
-                        MaterialGetInt(material, ShaderPropIsViewShift) != 0);
+                    var isViewShiftEnabled = GUI_Toggle
+                    (
+                        material,
+                        Styles.colorShiftWithViewAngle,
+                        ShaderPropIsViewShift,
+                        MaterialGetInt(material, ShaderPropIsViewShift) != 0
+                    );
 
 
                     EditorGUI.indentLevel++;
@@ -1996,11 +2445,8 @@ namespace NonebNi.Art.Toon
         }
 
 
-
         internal static void SetupTransparentModeForOutline(Material material, bool isTransparent)
         {
-
-
 #if URP_IS_INSTALLED_FOR_UTS || HDRP_IS_INSTALLED_FOR_UTS
             string srpDefaultLightModeTag = material.GetTag("LightMode", false, ToonConstants.SHADER_LIGHT_MODE_NAME_FOR_OUTLINE);
             
@@ -2027,110 +2473,62 @@ namespace NonebNi.Art.Toon
         }
 
 
-        private void GUI_Outline(Material material)
+        private void GUI_Outline(Material material, MaterialEditor materialEditor)
         {
-
-#if URP_IS_INSTALLED_FOR_UTS || HDRP_IS_INSTALLED_FOR_UTS
-            bool isOutlineEnabled = material.GetShaderPassEnabled(ToonConstants.SHADER_LIGHT_MODE_NAME_FOR_OUTLINE);
-#else
-            const string kDisableOutlineKeyword = "_DISABLE_OUTLINE";
-            bool isOutlineEnabled = !material.IsKeywordEnabled(kDisableOutlineKeyword);
-#endif
-
             EditorGUI.BeginChangeCheck();
+
             const string outlineLabel = "Outline";
+            var isOutlineEnabled = material.GetShaderPassEnabled(ShaderPropToon3DOutlinePassName);
+            var isAllMatSameSetting = true;
+            var materials = materialEditor.targets.OfType<Material>().ToArray();
+            if (materialEditor.targets.Length > 1)
+            {
+                isAllMatSameSetting = materials.Select(m => m.GetShaderPassEnabled(ShaderPropToon3DOutlinePassName)).ToHashSet().Count == 1;
+            }
+
+            EditorGUI.showMixedValue = !isAllMatSameSetting;
             isOutlineEnabled = EditorGUILayout.Toggle(outlineLabel, isOutlineEnabled);
+            EditorGUI.showMixedValue = false;
+
             if (EditorGUI.EndChangeCheck())
             {
                 MMaterialEditor.RegisterPropertyChangeUndo(outlineLabel);
-#if URP_IS_INSTALLED_FOR_UTS || HDRP_IS_INSTALLED_FOR_UTS
-                material.SetShaderPassEnabled(ToonConstants.SHADER_LIGHT_MODE_NAME_FOR_OUTLINE, isOutlineEnabled);
-#else
-                if (isOutlineEnabled)
+                foreach (var mat in materials)
                 {
-                    material.DisableKeyword(kDisableOutlineKeyword);
+                    mat.SetShaderPassEnabled(ShaderPropToon3DOutlinePassName, isOutlineEnabled);
                 }
-                else
-                {
-                    material.EnableKeyword(kDisableOutlineKeyword);
-                }
-#endif
             }
 
-            EditorGUI.indentLevel++;
+
             EditorGUI.BeginDisabledGroup(!isOutlineEnabled);
-            //
-            //Express Shader property [KeywordEnum(NML,POS)] by EumPopup.
-            //Load the outline mode settings in the material.
-            int outlineModeSetting = MaterialGetInt(material, ToonConstants.ShaderPropToon3DOutline);
-            //Convert it to Enum format and store it in the offlineMode variable.
 
-            if ((int)OutlineMode.NormalDirection == outlineModeSetting)
-            {
-                MOutlineMode = OutlineMode.NormalDirection;
-            }
-            else if ((int)OutlineMode.PositionScaling == outlineModeSetting)
-            {
-                MOutlineMode = OutlineMode.PositionScaling;
-            }
-
-            //GUI description with EnumPopup.
-            MOutlineMode = (OutlineMode)EditorGUILayout.EnumPopup(Styles.outlineModeText, MOutlineMode);
-            //If the value changes, write to the material.
-            if (MOutlineMode == OutlineMode.NormalDirection)
-            {
-                material.SetFloat(ToonConstants.ShaderPropToon3DOutline, 0);
-                //The keywords on the UTCS_Outline.cginc side are also toggled around.
-                material.EnableKeyword("_OUTLINE_NML");
-                material.DisableKeyword("_OUTLINE_POS");
-            }
-            else if (MOutlineMode == OutlineMode.PositionScaling)
-            {
-                material.SetFloat(ToonConstants.ShaderPropToon3DOutline, 1);
-                material.EnableKeyword("_OUTLINE_POS");
-                material.DisableKeyword("_OUTLINE_NML");
-            }
-
-            GUI_FloatProperty(material, Styles.outlineWidthText);
             GUI_ColorProperty(material, Styles.outlineColorText);
 
-            GUI_Toggle(material, Styles.baseColorToOtulineText, ToonConstants.ShaderPropToon3DIsBlendBaseColor, MaterialGetInt(material, ToonConstants.ShaderPropToon3DIsBlendBaseColor) != 0);
+            // GUI_Toggle(material, Styles.baseColorToOtulineText, ToonConstants.ShaderPropToon3DIsBlendBaseColor, MaterialGetInt(material, ToonConstants.ShaderPropToon3DIsBlendBaseColor) != 0);
 
-            MMaterialEditor.TexturePropertySingleLine(Styles.outlineSamplerText, OutlineSampler);
-            GUI_FloatProperty(material, Styles.offsetZText);
+            // MMaterialEditor.TexturePropertySingleLine(Styles.outlineSamplerText, OutlineSampler);
 
-            if (!SimpleUI)
-            {
-                EditorGUILayout.Space();
-                //                _AdvancedOutline_Foldout = FoldoutSubMenu(_AdvancedOutline_Foldout, Styles.AdvancedOutlineFoldout);
-                //                if (_AdvancedOutline_Foldout)
-                {
-                    EditorGUILayout.LabelField("Camera Distance for Outline Width");
-                    EditorGUI.indentLevel++;
-                    GUI_FloatProperty(material, Styles.farthestDistanceText);
-                    GUI_FloatProperty(material, Styles.nearestDistanceText);
-                    EditorGUI.indentLevel--;
-
-                    var useOutlineTexture = GUI_Toggle(material, Styles.outlineColorMapText, ShaderPropIsOutlineTex,
-                        MaterialGetInt(material, ShaderPropIsOutlineTex) != 0);
-                    ;
-                    EditorGUI.BeginDisabledGroup(!useOutlineTexture);
-                    MMaterialEditor.TexturePropertySingleLine(Styles.outlineTexText, outlineTex);
-                    EditorGUI.EndDisabledGroup();
-                    EditorGUI.BeginDisabledGroup(MOutlineMode != OutlineMode.NormalDirection);
-                    {
-                        var isBackedNormal = GUI_Toggle(material, Styles.bakedNormalForOutlineText, ToonConstants.ShaderPropToon3DIsBakedNormal,
-                            MaterialGetInt(material, ToonConstants.ShaderPropToon3DIsBakedNormal) != 0);
-                        EditorGUI.BeginDisabledGroup(!isBackedNormal);
-                        MMaterialEditor.TexturePropertySingleLine(Styles.bakedNormalOutlineText, bakedNormal);
-                        EditorGUI.EndDisabledGroup();
-                    }
-                    EditorGUI.EndDisabledGroup();
-                }
-                EditorGUI.EndDisabledGroup(); //!isOutlineEnabled
-            }
-
-            EditorGUI.indentLevel--;
+            // EditorGUILayout.Space();
+            // //                _AdvancedOutline_Foldout = FoldoutSubMenu(_AdvancedOutline_Foldout, Styles.AdvancedOutlineFoldout);
+            // //                if (_AdvancedOutline_Foldout)
+            // {
+            //     var useOutlineTexture = GUI_Toggle(material, Styles.outlineColorMapText, ShaderPropIsOutlineTex,
+            //         MaterialGetInt(material, ShaderPropIsOutlineTex) != 0);
+            //     ;
+            //     EditorGUI.BeginDisabledGroup(!useOutlineTexture);
+            //     // MMaterialEditor.TexturePropertySingleLine(Styles.outlineTexText, outlineTex);
+            //     EditorGUI.EndDisabledGroup();
+            //     EditorGUI.BeginDisabledGroup(MOutlineMode != OutlineMode.On);
+            //     {
+            //         // var isBackedNormal = GUI_Toggle(material, Styles.bakedNormalForOutlineText, ToonConstants.ShaderPropToon3DIsBakedNormal,
+            //         //     MaterialGetInt(material, ToonConstants.ShaderPropToon3DIsBakedNormal) != 0);
+            //         // EditorGUI.BeginDisabledGroup(!isBackedNormal);
+            //         // MMaterialEditor.TexturePropertySingleLine(Styles.bakedNormalOutlineText, bakedNormal);
+            //         // EditorGUI.EndDisabledGroup();
+            //     }
+            //     EditorGUI.EndDisabledGroup();
+            // }
+            EditorGUI.EndDisabledGroup(); //!isOutlineEnabled
 
             EditorGUILayout.Space();
         }
@@ -2139,30 +2537,75 @@ namespace NonebNi.Art.Toon
         {
             EditorGUILayout.LabelField(Styles.lightColorEffectiveness);
             EditorGUI.indentLevel++;
-            GUI_Toggle(material, Styles.lightColorEffectivinessToBaseColorText, ShaderPropIsLightColorBase,
-                MaterialGetInt(material, ShaderPropIsLightColorBase) != 0);
-            GUI_Toggle(material, Styles.lightColorEffectivinessTo1StShadingText, ShaderPropIsLightColor1StShade,
-                MaterialGetInt(material, ShaderPropIsLightColor1StShade) != 0);
-            GUI_Toggle(material, Styles.lightColorEffectivinessTo2NdShadingText, ShaderPropIsLightColor2NdShade,
-                MaterialGetInt(material, ShaderPropIsLightColor2NdShade) != 0);
-            GUI_Toggle(material, Styles.lightColorEffectivinessToHighlitText, ShaderPropIsLightColorHighColor,
-                MaterialGetInt(material, ShaderPropIsLightColorHighColor) != 0);
-            GUI_Toggle(material, Styles.lightColorEffectivinessToRimlitText, ShaderPropIsLightColorRimLight,
-                MaterialGetInt(material, ShaderPropIsLightColorRimLight) != 0);
-            GUI_Toggle(material, Styles.lightColorEffectivinessToInvRimlitText, ShaderPropIsLightColorApRimLight,
-                MaterialGetInt(material, ShaderPropIsLightColorApRimLight) != 0);
+            GUI_Toggle
+            (
+                material,
+                Styles.lightColorEffectivinessToBaseColorText,
+                ShaderPropIsLightColorBase,
+                MaterialGetInt(material, ShaderPropIsLightColorBase) != 0
+            );
+            GUI_Toggle
+            (
+                material,
+                Styles.lightColorEffectivinessTo1StShadingText,
+                ShaderPropIsLightColor1StShade,
+                MaterialGetInt(material, ShaderPropIsLightColor1StShade) != 0
+            );
+            GUI_Toggle
+            (
+                material,
+                Styles.lightColorEffectivinessTo2NdShadingText,
+                ShaderPropIsLightColor2NdShade,
+                MaterialGetInt(material, ShaderPropIsLightColor2NdShade) != 0
+            );
+            GUI_Toggle
+            (
+                material,
+                Styles.lightColorEffectivinessToHighlitText,
+                ShaderPropIsLightColorHighColor,
+                MaterialGetInt(material, ShaderPropIsLightColorHighColor) != 0
+            );
+            GUI_Toggle
+            (
+                material,
+                Styles.lightColorEffectivinessToRimlitText,
+                ShaderPropIsLightColorRimLight,
+                MaterialGetInt(material, ShaderPropIsLightColorRimLight) != 0
+            );
+            GUI_Toggle
+            (
+                material,
+                Styles.lightColorEffectivinessToInvRimlitText,
+                ShaderPropIsLightColorApRimLight,
+                MaterialGetInt(material, ShaderPropIsLightColorApRimLight) != 0
+            );
 
             EditorGUI.BeginDisabledGroup(_mWorkflowMode != UtsMode.ShadingGradeMap);
             {
-                GUI_Toggle(material, Styles.lightColorEffectivenessToAngelRingText, ShaderPropIsLightColorAR,
-                    MaterialGetInt(material, ShaderPropIsLightColorAR) != 0);
+                GUI_Toggle
+                (
+                    material,
+                    Styles.lightColorEffectivenessToAngelRingText,
+                    ShaderPropIsLightColorAR,
+                    MaterialGetInt(material, ShaderPropIsLightColorAR) != 0
+                );
             }
             EditorGUI.EndDisabledGroup();
 
-            GUI_Toggle(material, Styles.lightColorEffectivinessToMatCapText, ShaderPropIsLightColorMatCap,
-                MaterialGetInt(material, ShaderPropIsLightColorMatCap) != 0);
-            GUI_Toggle(material, Styles.lightColorEffectivinessToOutlineText, ToonConstants.ShaderPropToon3DIsLightColorOutline,
-                MaterialGetInt(material, ToonConstants.ShaderPropToon3DIsLightColorOutline) != 0);
+            GUI_Toggle
+            (
+                material,
+                Styles.lightColorEffectivinessToMatCapText,
+                ShaderPropIsLightColorMatCap,
+                MaterialGetInt(material, ShaderPropIsLightColorMatCap) != 0
+            );
+            GUI_Toggle
+            (
+                material,
+                Styles.lightColorEffectivinessToOutlineText,
+                ShaderPropToon3DIsLightColorOutline,
+                MaterialGetInt(material, ShaderPropToon3DIsLightColorOutline) != 0
+            );
             EditorGUI.indentLevel--;
             EditorGUILayout.Space();
             GUI_RangeProperty(material, Styles.giIntensityText);
@@ -2174,7 +2617,9 @@ namespace NonebNi.Art.Toon
             var ret = EditorGUILayout.Toggle(Styles.limitLightIntensityText.text, value != 0);
             if (EditorGUI.EndChangeCheck())
             {
-                var boolValue = ret ? 1 : 0;
+                var boolValue = ret ?
+                    1 :
+                    0;
                 MMaterialEditor.RegisterPropertyChangeUndo(Styles.limitLightIntensityText.text);
                 MaterialSetInt(material, prop, boolValue);
                 if (boolValue != 0)
@@ -2182,9 +2627,9 @@ namespace NonebNi.Art.Toon
                     MaterialSetInt(material, ShaderPropIsLightColorBase, boolValue);
                     MaterialSetInt(material, ShaderPropIsLightColor1StShade, boolValue);
                     MaterialSetInt(material, ShaderPropIsLightColor2NdShade, boolValue);
-                    if (material.HasProperty(ToonConstants.ShaderPropToon3DOutline)) //If OUTLINE is available.
+                    if (material.HasProperty(ShaderPropToon3DOutlinePassName)) //If OUTLINE is available.
                     {
-                        MaterialSetInt(material, ToonConstants.ShaderPropToon3DIsLightColorOutline, boolValue);
+                        MaterialSetInt(material, ShaderPropToon3DIsLightColorOutline, boolValue);
                     }
                 }
             }
@@ -2220,7 +2665,6 @@ namespace NonebNi.Art.Toon
 
     internal static class ToonConstants
     {
-
         //Common constants
         //Colors
         internal const string ShaderPropBaseColor = "_BaseColor";
@@ -2236,7 +2680,7 @@ namespace NonebNi.Art.Toon
         internal const string ShaderProp2NdShadeColor = "_2nd_ShadeColor";
         internal const string ShaderProp2NdShadeMap = "_2nd_ShadeMap";
         internal const string ShaderPropUse1StAs2Nd = "_Use_1stAs2nd";
-        
+
         //Outline
         internal const string ShaderPropOutlineTEX = "_OutlineTex";
 
@@ -2249,19 +2693,10 @@ namespace NonebNi.Art.Toon
         internal const string ShaderPropToon3DHighColor = "_HighColor";
         internal const string ShaderPropToon3DHighColorTEX = "_HighColor_Tex";
 
-        internal const string ShaderPropToon3DOutline = "_OUTLINE";
-        internal const string ShaderPropToon3DOutlineWidth = "_Outline_Width";
+        internal const string ShaderPropToon3DOutlinePassName = "Outline";
         internal const string ShaderPropToon3DOutlineSampler = "_Outline_Sampler";
         internal const string ShaderPropToon3DOutlineColor = "_Outline_Color";
         internal const string ShaderPropToon3DIsBlendBaseColor = "_Is_BlendBaseColor";
         internal const string ShaderPropToon3DIsLightColorOutline = "_Is_LightColor_Outline";
-        internal const string ShaderPropToon3DOffsetZ = "_Offset_Z";
-        internal const string ShaderPropToon3DNearestDistance = "_Nearest_Distance";
-        internal const string ShaderPropToon3DFarthestDistance = "_Farthest_Distance";
-
-        internal const string ShaderPropToon3DIsBakedNormal = "_Is_BakedNormal";
-        internal const string ShaderPropToon3DBakedNormal = "_BakedNormal";
-
     }
-
 }
